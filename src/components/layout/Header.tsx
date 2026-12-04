@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, UserRound, X } from "lucide-react";
+import { FolderOpen, Sparkles, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { handleSearchShortcut } from "@/lib/ui/search-shortcut";
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { GlobalSearch, OfflineBadge, ThemeToggle } from "@/components/ui";
+import { clearActiveProject, useActiveProject } from "@/lib/projects/active-project";
 import { useAccountAvatar } from "@/lib/account/use-account-avatar";
 
 import { matchesNavItem, NAV_ITEMS } from "./nav-items";
@@ -40,6 +41,7 @@ export function Header() {
   const returnFocus = useRef<HTMLElement | null>(null);
   // Own photo (synced from profiles) first; the sign-in provider's photo as fallback.
   const avatar = useAccountAvatar();
+  const activeProject = useActiveProject();
 
   useEffect(() => setPortalTarget(document.body), []);
 
@@ -87,6 +89,25 @@ export function Header() {
         <strong>{pageTitle(pathname)}</strong>
       </div>
       <div className="header-actions">
+        {activeProject && (
+          <div className="header-project">
+            <Link
+              href={"/metrados?project=" + encodeURIComponent(activeProject.id)}
+              title={activeProject.name}
+            >
+              <FolderOpen size={16} aria-hidden="true" />
+              <span>{activeProject.name}</span>
+            </Link>
+            <button
+              type="button"
+              aria-label="Quitar proyecto activo"
+              title="Quitar proyecto activo"
+              onClick={clearActiveProject}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <OfflineBadge />
         <ThemeToggle />
         <Link

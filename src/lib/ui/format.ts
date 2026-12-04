@@ -9,6 +9,8 @@ export function formatMeterValue(value: number): string {
 }
 
 export function formatNormValue(value: number, unit: string): string {
-  const meters = /^(?:×\s*\d+(?:\.\d+)?\s*)?m(?:$|[\s/])/.test(unit.trim());
-  return ((meters ? formatMeterValue(value) : String(value)) + " " + unit).trim();
+  const cleanUnit = unit.trim();
+  if (/^[+-]?\d+(?:[.,]\d+)?\s*%/.test(cleanUnit)) return cleanUnit;
+  const meters = /^(?:×\s*\d+(?:\.\d+)?\s*)?m(?:$|[\s/])/.test(cleanUnit);
+  return ((meters ? formatMeterValue(value) : String(value)) + " " + cleanUnit).trim();
 }

@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Compass, FolderOpen, Library, Sparkles, Plus } from "lucide-react";
-import { disciplineVisual, HOME_SHORTCUTS } from "./tool-visuals";
+import { ArrowUpRight, BookOpen, Compass, FolderOpen, Sparkles, Plus } from "lucide-react";
+import { disciplineVisual } from "./tool-visuals";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { GlobalSearch, Badge } from "@/components/ui";
 import { RNE_CARDS, type RneCategory } from "@/data/seed-rne";
 import { db } from "@/lib/offline/db";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useCards, useProjects, useSyncStatus } from "@/lib/offline/hooks";
-import { syncPresentation } from "@/lib/offline/sync-presentation";
+import { useCards, useProjects } from "@/lib/offline/hooks";
 import { useLibraryActivity } from "@/lib/offline/library";
 import { projectTypologyLabel } from "@/lib/projects/labels";
 const categories: Array<{ name: RneCategory; label: string }> = [
@@ -34,7 +33,6 @@ function plural(count: number, one: string, many: string): string {
 export function HomeDashboard() {
   const cards = useCards();
   const projects = useProjects();
-  const sync = useSyncStatus();
   const [quickQuery, setQuickQuery] = useState("");
 
   const library = cards.length ? cards : RNE_CARDS;
@@ -65,7 +63,6 @@ export function HomeDashboard() {
     }
     return totals;
   }, [activeProjects]);
-  const { long, short, icon: SyncIcon, backedUp } = syncPresentation(sync);
   const nothingYet =
     projects !== undefined && activeProjects.length === 0 && recentCards.length === 0;
 
@@ -169,21 +166,17 @@ export function HomeDashboard() {
             )}
           </section>
 
-          <section className="dashboard-section dashboard-panel">
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">Fichas recientes</div>
-                <h2>Para revisar hoy</h2>
+          {recentCards.length > 0 && (
+            <section className="dashboard-section dashboard-panel">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">Fichas recientes</div>
+                  <h2>Para revisar hoy</h2>
+                </div>
+                <Link className="icon-btn" href="/normativa" aria-label="Abrir normativa">
+                  <BookOpen size={17} aria-hidden="true" />
+                </Link>
               </div>
-              <Link className="icon-btn" href="/normativa" aria-label="Abrir normativa">
-                <BookOpen size={17} aria-hidden="true" />
-              </Link>
-            </div>
-            {recentCards.length === 0 ? (
-              <p className="panel-empty muted small">
-                Las fichas que abras aparecerán aquí para retomarlas rápido.
-              </p>
-            ) : (
               <div className="featured-list">
                 {recentCards.map((card) => (
                   <Link href={"/normativa/" + card.slug} key={card.slug} className="featured-row">
@@ -196,55 +189,10 @@ export function HomeDashboard() {
                   </Link>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+          )}
         </div>
       )}
-
-      <div className="status-cards">
-        <Link className="status-card" href="/metrados">
-          <span className="status-card-icon" aria-hidden="true">
-            <FolderOpen size={17} />
-          </span>
-          <span className="status-card-body">
-            <small>
-              <span className="status-full">Proyectos activos</span>
-              <span className="status-short">Proyectos</span>
-            </small>
-            <strong className="mono">{allActive.length}</strong>
-          </span>
-        </Link>
-        <Link className="status-card" href="/cuenta">
-          <span
-            className={"status-card-icon " + (backedUp ? "is-ok" : "is-pending")}
-            aria-hidden="true"
-          >
-            <SyncIcon size={17} />
-          </span>
-          <span className="status-card-body">
-            <small>Respaldo</small>
-            <strong>
-              <span className="status-full">{long}</span>
-              <span className="status-short">{short}</span>
-            </strong>
-          </span>
-        </Link>
-        <Link className="status-card" href="/normativa">
-          <span className="status-card-icon" aria-hidden="true">
-            <Library size={17} />
-          </span>
-          <span className="status-card-body">
-            <small>
-              <span className="status-full">Biblioteca offline</span>
-              <span className="status-short">Biblioteca</span>
-            </small>
-            <strong>
-              <span className="status-full">{plural(library.length, "ficha", "fichas")}</span>
-              <span className="status-short mono">{library.length}</span>
-            </strong>
-          </span>
-        </Link>
-      </div>
 
       <section className="surface-card home-assistant" aria-labelledby="home-assistant-title">
         <div className="home-assistant-heading">
@@ -273,25 +221,6 @@ export function HomeDashboard() {
               href={"/asistente?q=" + encodeURIComponent(question)}
             >
               {question}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="dashboard-section">
-        <div className="section-heading">
-          <h2>Acceso rápido</h2>
-        </div>
-        <div className="calculator-tiles home-tiles">
-          {HOME_SHORTCUTS.map(({ href, title, detail, icon: Icon, family }) => (
-            <Link className="calculator-tile" href={href} key={href} data-family={family}>
-              <span className="tile-icon" aria-hidden="true">
-                <Icon size={18} />
-              </span>
-              <span className="tile-copy">
-                <strong>{title}</strong>
-                <small className="mono">{detail}</small>
-              </span>
             </Link>
           ))}
         </div>

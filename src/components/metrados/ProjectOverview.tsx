@@ -70,7 +70,7 @@ export function ProjectOverview({
           </div>
         </dl>
         <NumberField
-          label="Área construida"
+          label="Área techada"
           unit="m²"
           placeholder="Ej. 120"
           min={0}
@@ -112,12 +112,10 @@ export function ProjectOverview({
             </dd>
           </div>
         </dl>
-        {indicators.area === null && (
-          <p>Indica el área construida para calcular el costo por m².</p>
-        )}
+        {indicators.area === null && <p>Indica el área techada para calcular el costo por m².</p>}
         {!indicators.count && (
           <p>
-            El costo por m² se calcula con tus partidas: total de partidas ÷ área construida.{" "}
+            El costo por m² se calcula con tus partidas: total de partidas ÷ área techada.{" "}
             <Link href={takeoffsHref}>Ir a Metrados</Link>
           </p>
         )}

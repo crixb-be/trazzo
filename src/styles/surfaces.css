@@ -910,3 +910,46 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.metrados-layout.metrados-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.project-list-item {
+  border-radius: var(--radius-control);
+}
+.project-header-card h1 {
+  color: var(--text);
+  font-size: calc(24px * var(--font-scale));
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.project-selector,
+.project-header-card .project-mobile-delete {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .metrados-page .metrados-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html .metrados-layout .project-sidebar {
+    grid-row: 1;
+    padding: 0;
+  }
+  .project-sidebar > :is(.project-sidebar-header, .project-list) {
+    display: none;
+  }
+  .project-selector {
+    display: block;
+  }
+  .project-selector .share-menu-trigger {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .project-selector svg {
+    flex: none;
+  }
+  .project-header-card .project-mobile-delete {
+    display: inline-flex;
+  }
+}

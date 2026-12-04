@@ -319,7 +319,7 @@ textarea.input {
   height: 52px;
   padding: 0 14px;
   background: var(--surface-sunken);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 .quick-chips {
   display: flex;
@@ -355,7 +355,7 @@ textarea.input {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-sunken);
   color: var(--text);
   text-decoration: none;
@@ -484,7 +484,7 @@ textarea.input {
   min-height: 54px;
   padding: 12px 12px 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   box-shadow: var(--card-edge), var(--card-shadow);
   color: var(--text);
@@ -539,7 +539,7 @@ textarea.input {
 .dashboard-panel .project-row,
 .dashboard-panel .featured-row {
   background: var(--surface-sunken);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   transition:
     transform 160ms var(--ease-out),
     border-color 150ms ease,
@@ -549,7 +549,7 @@ textarea.input {
   margin: 0;
   padding: 18px 16px;
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   line-height: 1.5;
 }
 
@@ -649,7 +649,7 @@ textarea.input {
   place-items: center;
   margin: 4px 0;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-sunken);
   color: var(--text);
 }
@@ -761,35 +761,10 @@ textarea.input {
 
 /* ------------------------------------------------------------- fee quote */
 /* Sticky total: figures on one line, the step buttons share the next one. */
-.quote-total-fixed {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 10px 12px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-}
-.quote-total-fixed > strong {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.quote-total-fixed > span {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-@media (max-width: 640px) {
-  .quote-total-fixed {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .quote-total-fixed > .btn {
-    width: 100%;
-  }
-}
 
 /* -------------------------------------------------------------- assistant */
 .suggested-prompts button {
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   transition:
     transform 160ms var(--ease-out),
     border-color 150ms ease,
@@ -802,10 +777,10 @@ textarea.input {
   border-radius: var(--radius-card);
 }
 .message.user {
-  border-bottom-right-radius: 6px;
+  border-bottom-right-radius: var(--radius-sm);
 }
 .message.assistant {
-  border-bottom-left-radius: 6px;
+  border-bottom-left-radius: var(--radius-sm);
 }
 
 /* --------------------------------------------------- inline icon fixes */
@@ -881,7 +856,7 @@ textarea.input {
   margin-bottom: 16px;
 }
 .brand-preview-strip {
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 
 /* ------------------------------------------------------ mobile bottom nav */
@@ -903,7 +878,7 @@ textarea.input {
     position: relative;
     gap: 4px;
     padding-top: 4px;
-    border-radius: 12px;
+    border-radius: var(--radius-control);
     font-weight: 520;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -974,7 +949,7 @@ textarea.input {
   }
   .home-hero {
     padding: 18px 16px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
   .home-hero .lead {
     font-size: var(--text-md);

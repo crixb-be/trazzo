@@ -493,7 +493,7 @@
 .chat-bubble {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
 }
 .chat-message.user .chat-bubble {
@@ -569,29 +569,6 @@
 .regenerate-button {
   display: inline-block;
   margin-top: 10px;
-}
-.assistant-quota {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 16px;
-}
-.quota-number {
-  display: block;
-  color: var(--accent);
-  font-size: 22px;
-  font-family: var(--font-numeric);
-  margin-top: 8px;
-}
-.quota-track {
-  height: 5px;
-  background: var(--surface-2);
-  margin-top: 12px;
-  overflow: hidden;
-}
-.quota-track span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
 }
 .profile-card {
   min-width: 0;
@@ -830,49 +807,58 @@
   margin-bottom: var(--space-3);
 }
 
-.developer-card {
-  margin-top: var(--space-4);
-  border: 1px solid var(--border);
-}
-.developer-profile {
+.share-menu-panel {
+  position: fixed;
+  z-index: 110;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  width: max-content;
+  min-width: min(170px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0003;
 }
-.developer-avatar {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
-  object-fit: cover;
-}
-.developer-copy {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
+
+.share-menu-panel button {
+  display: flex;
+  min-height: var(--touch-min);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  text-align: left;
   overflow-wrap: anywhere;
 }
-.developer-copy p {
-  margin: 0;
-}
-.developer-stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-block: var(--space-1);
-}
-.developer-stack .badge {
+
+.share-menu-panel button:hover,
+.share-menu-panel button:focus-visible {
   background: var(--surface-2);
-  color: var(--muted);
 }
-.developer-copy a {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+
+.share-menu-panel button[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.share-menu-panel svg {
+  flex: none;
+}
+
+html .account-danger {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+}
+.account-danger h2 {
+  color: var(--danger);
+}
+
+@media print {
+  .share-menu-panel {
+    display: none;
+  }
 }

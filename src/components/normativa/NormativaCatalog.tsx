@@ -1,23 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Search } from "lucide-react";
+import { Lock, Search, Star } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import {
-  AccessFilterMenu,
-  Badge,
-  Card,
-  Chip,
-  EmptyState,
-  Input,
-  LoadingState,
-  PaywallModal,
-} from "@/components/ui";
+import { Badge, Card, Chip, EmptyState, Input, LoadingState, PaywallModal } from "@/components/ui";
+import { VerificationBadge } from "@/components/ui/VerificationBadge";
+import { DISCIPLINE_FAMILY, familyOf } from "@/lib/ui/families";
 import { formatNormValue } from "@/lib/ui/format";
 import { displayCardTitle } from "@/lib/normativa/card-title";
-import { VerificationBadge } from "@/components/ui/VerificationBadge";
-import { useLibraryActivity } from "@/lib/offline/library";
+import { toggleFavorite, useLibraryActivity } from "@/lib/offline/library";
 import {
   codesForSector,
   matchesSector,
@@ -31,7 +23,6 @@ import { ensureSeeded } from "@/lib/offline/db";
 import { canUseProCards } from "@/lib/plans/plans";
 import { useCurrentPlan } from "@/lib/plans/use-current-plan";
 import { searchCards } from "@/lib/search/search";
-import { DISCIPLINE_FAMILY, familyOf } from "@/lib/ui/families";
 import { matchesAccessFilter, parseAccessFilter, type AccessFilter } from "@/lib/ui/access-filter";
 
 export function NormativaCatalog() {
@@ -116,11 +107,10 @@ export function NormativaCatalog() {
           <div>
             <h1 className="page-title">Normativa para decidir</h1>
             <p className="lead">
-              Fichas visuales con cota, contexto y letra chica. Todo el catálogo básico está
+              Fichas visuales con cotas y criterios normativos. Todo el catálogo básico está
               disponible sin conexión.
             </p>
           </div>
-          <div className="catalog-count mono">{filteredCards.length} resultados</div>
         </div>
       </header>
 
@@ -137,26 +127,25 @@ export function NormativaCatalog() {
             aria-label="Buscar fichas normativas"
           />
         </div>
-        <AccessFilterMenu
-          value={access}
-          onChange={(next) => {
-            syncUrl({ q: query, cat: category, sector, norm: normCode, access: next });
-          }}
-        />
       </div>
 
       <SectorFilters
         options={SECTORS}
         sector={sector}
         onSectorChange={(next) => {
-          if (next === sector) return;
           syncUrl({ q: query, cat: category, sector: next, access });
         }}
-        codes={sector === "todos" ? [] : codesForSector(sector)}
-        normCode={normCode}
-        onNormChange={(next) => {
-          syncUrl({ q: query, cat: category, sector, norm: next, access });
-        }}
+        favorites={access === "favoritas"}
+        onToggleFavorites={() =>
+          syncUrl({
+            q: query,
+            cat: category,
+            sector,
+            norm: normCode,
+            access: access === "favoritas" ? "todas" : "favoritas",
+          })
+        }
+        count={filteredCards.length === 1 ? "1 ficha" : filteredCards.length + " fichas"}
       />
       {hasFilters && (
         <div className="catalog-active-filters">
@@ -186,42 +175,61 @@ export function NormativaCatalog() {
         <div className="norm-grid">
           {filteredCards.map((card) => {
             const locked = card.is_pro && !hasProAccess;
+            const title = displayCardTitle(card.title, card.category);
+            const [value, ...unit] =
+              card.min_value === null ? [] : formatNormValue(card.min_value, card.unit).split(" ");
+            const favorite = activity.some((entry) => entry.slug === card.slug && entry.favorite);
             return (
               <Card className={"normative-card " + (locked ? "is-locked" : "")} key={card.slug}>
                 <div className="norm-card-top">
                   <span className="mono norm-code">{card.norm_code}</span>
                   <span className="mono muted small">{card.article}</span>
+                  {locked && <Lock size={13} className="norm-card-lock" aria-hidden="true" />}
+                  <button
+                    type="button"
+                    className="icon-btn measure-favorite norm-card-favorite"
+                    aria-pressed={favorite}
+                    aria-label={
+                      (favorite ? "Quitar de favoritas: " : "Agregar a favoritas: ") + title
+                    }
+                    onClick={() => void toggleFavorite(card.slug)}
+                  >
+                    <Star size={16} aria-hidden="true" />
+                  </button>
                 </div>
                 <div className="norm-card-body">
+                  <div className="norm-card-title-row">
+                    <h2>
+                      {locked ? (
+                        <button
+                          type="button"
+                          className="norm-card-link"
+                          aria-label={"Desbloquear: " + title}
+                          onClick={() => setPaywall(true)}
+                        >
+                          <span>{title}</span>
+                        </button>
+                      ) : (
+                        <Link className="norm-card-link" href={"/normativa/" + card.slug}>
+                          <span>{title}</span>
+                        </Link>
+                      )}
+                    </h2>
+                    {value && (
+                      <span className="norm-value mono">
+                        {value}
+                        {unit.length > 0 && <small> {unit.join(" ")}</small>}
+                      </span>
+                    )}
+                  </div>
+                  <p>{card.summary}</p>
                   <div className="card-badges">
                     <Badge variant="norma" family={familyOf(DISCIPLINE_FAMILY, card.category)}>
                       {card.category}
                     </Badge>
-                    {card.is_pro && (
-                      <Badge variant="pro">
-                        <Lock size={11} /> Pro
-                      </Badge>
-                    )}
+                    {card.is_pro && <Badge variant="pro">Pro</Badge>}
                     <VerificationBadge source={card} hideVerified />
                   </div>
-                  <h2>{displayCardTitle(card.title, card.category)}</h2>
-                  <p>{card.summary}</p>
-                </div>
-                <div className="norm-card-footer">
-                  {card.min_value !== null && (
-                    <span className="norm-value mono">
-                      {formatNormValue(card.min_value, card.unit)}
-                    </span>
-                  )}
-                  {locked ? (
-                    <button className="btn btn-sm" type="button" onClick={() => setPaywall(true)}>
-                      <Lock size={14} /> Desbloquear
-                    </button>
-                  ) : (
-                    <Link className="btn btn-sm" href={"/normativa/" + card.slug}>
-                      Ver ficha
-                    </Link>
-                  )}
                 </div>
               </Card>
             );

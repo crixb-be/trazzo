@@ -251,7 +251,7 @@
   .matrix-plate-scroll {
     --matrix-plate-min-width: 640px;
     -webkit-overflow-scrolling: touch;
-    border-radius: 12px;
+    border-radius: var(--radius-control);
   }
 }
 @media (prefers-reduced-motion: reduce) {

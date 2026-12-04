@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Calculator, ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Chip, NumberField, PaywallModal } from "@/components/ui";
+import { Badge, Button, Card, NumberField, PaywallModal } from "@/components/ui";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { ShareResult } from "@/components/ui/ShareResult";
 import { RneDiagram, type DiagramOverrides } from "@/components/svg-diagrams";
@@ -14,6 +14,7 @@ import { useCard, useCards } from "@/lib/offline/hooks";
 import { canUseProCards } from "@/lib/plans/plans";
 import { cardSheet } from "@/lib/share/result-sheet";
 import { calculatorForCard } from "@/lib/normativa/calculator-links";
+import { isSummaryRedundant, parseBodyBlocks } from "@/lib/normativa/body-blocks";
 import { displayCardTitle } from "@/lib/normativa/card-title";
 import { formatNormValue } from "@/lib/ui/format";
 import { paramMeta } from "@/lib/ui/param-labels";
@@ -41,6 +42,8 @@ export function NormativeDetail({ slug }: { slug: string }) {
   }, [slug]);
   if (!card) return <DetailState message="No encontramos esta ficha normativa." />;
 
+  const body = parseBodyBlocks(card.body);
+  const firstParagraph = body.find((block) => block.kind === "paragraph")?.text ?? "";
   const calculatorTab = calculatorForCard(card.slug);
   const hasAccess = canUseProCards(plan);
   const locked = card.is_pro && !hasAccess;
@@ -141,15 +144,45 @@ export function NormativeDetail({ slug }: { slug: string }) {
             </p>
           ) : (
             <>
-              <p className="detail-summary">{card.summary}</p>
+              {!isSummaryRedundant(card.summary, firstParagraph) && (
+                <p className="detail-summary">{card.summary}</p>
+              )}
               <div className="detail-body">
-                <p>{card.body}</p>
+                {body.map((block, index) =>
+                  block.kind === "paragraph" ? (
+                    <p key={index}>{block.text}</p>
+                  ) : (
+                    <table className="norm-body-table" key={index}>
+                      <thead>
+                        <tr>
+                          {block.headers.map((header) => (
+                            <th key={header} scope="col">
+                              {header}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {block.rows.map(({ label, value }, rowIndex) => (
+                          <tr key={rowIndex}>
+                            <th scope="row">{label}</th>
+                            <td>{value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ),
+                )}
               </div>
 
               <div className="legal-disclosure">
-                <button type="button" onClick={() => setShowLegal((visible) => !visible)}>
+                <button
+                  type="button"
+                  aria-expanded={showLegal}
+                  onClick={() => setShowLegal((visible) => !visible)}
+                >
                   <span>
-                    <ChevronDown size={16} className={showLegal ? "rotate" : ""} /> Letra chica
+                    <ChevronDown size={16} className={showLegal ? "rotate" : ""} /> Nota normativa
                   </span>
                   <span className="mono small">{card.norm_code}</span>
                 </button>
@@ -162,14 +195,6 @@ export function NormativeDetail({ slug }: { slug: string }) {
               </div>
             </>
           )}
-
-          <div className="keyword-list">
-            {card.keywords.map((keyword) => (
-              <Link href={"/normativa?q=" + encodeURIComponent(keyword)} key={keyword}>
-                <Chip>{keyword}</Chip>
-              </Link>
-            ))}
-          </div>
 
           <div className="detail-actions">
             {calculatorTab && (

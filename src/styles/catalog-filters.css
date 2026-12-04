@@ -22,7 +22,7 @@ html .catalog-toolbar .search-box {
   height: 46px;
   padding: 0 14px;
   border: 1px solid var(--border);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -63,7 +63,7 @@ html .catalog-toolbar .search-box {
   min-width: 176px;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow:
     0 14px 34px rgb(15 23 42 / 0.16),
@@ -84,7 +84,7 @@ html.dark .access-filter-menu {
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -114,60 +114,123 @@ html.dark .access-filter-menu {
 }
 
 .sector-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
-  margin: 14px 0;
+  margin: 12px 0;
 }
-.sector-filters .sector-filter-row,
-.sector-filters .norm-code-row {
+.sector-filters .sector-filter-row {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   margin: 0;
   padding: 3px;
-}
-.sector-filters .norm-code-row {
-  margin-top: 6px;
+  /* Fade the scrolling chips out before the counter instead of cutting them. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 .sector-filter-row .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   flex: none;
+  white-space: nowrap;
+}
+.sector-filter-divider {
+  flex: 0 0 1px;
+  align-self: stretch;
+  margin: var(--space-2) 0;
+  background: var(--border);
+}
+.sector-filters .catalog-count {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 .catalog-active-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-}
-@media (max-width: 699px) {
-  .sector-filters .sector-filter-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .sector-filter-row::-webkit-scrollbar {
-    display: none;
-  }
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
 }
 
-/* Pocket measures: search, category and access filter. */
-.measures-toolbar {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-  align-items: end;
+html .normative-card {
+  position: relative;
+  min-width: 0;
+  gap: var(--space-2);
 }
-@media (max-width: 640px) {
-  .measures-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .measures-toolbar > .field:first-child {
-    grid-column: 1 / -1;
-  }
-  .measures-toolbar > .access-filter {
-    justify-self: end;
-  }
+html .normative-card .norm-card-top {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
 }
-.measures-toolbar .access-filter-button {
-  height: var(--touch-min, 44px);
+.norm-card-top > .small {
+  font-size: var(--text-xs);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
-.measure-card-head .measure-favorite {
+.norm-card-top .norm-card-favorite {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
   flex: none;
+}
+.norm-card-lock {
+  color: var(--accent);
+  flex: none;
+}
+.norm-card-link {
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.norm-card-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  content: "";
+}
+.norm-card-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.norm-card-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.norm-card-title-row h2 {
+  margin: 0;
+  font-size: var(--text-field);
+  line-height: 1.25;
+}
+.norm-card-title-row .norm-value {
+  max-width: min(36vw, 160px);
+  color: var(--accent);
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: calc(18px * var(--font-scale));
+  line-height: 1.2;
+}
+.measure-card .measure-card-head {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+.measure-card-head .measure-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
   margin-left: auto;
 }
 .measure-favorite[aria-pressed="true"] {
@@ -176,7 +239,97 @@ html.dark .access-filter-menu {
 .measure-favorite[aria-pressed="true"] svg {
   fill: currentColor;
 }
-
+.measure-card .measure-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.norm-body-table {
+  width: 100%;
+  margin: var(--space-2) 0;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.norm-body-table :is(th, td) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.norm-body-table thead {
+  background: var(--surface-2);
+}
+.norm-body-table tbody th {
+  font-weight: 500;
+}
+.norm-body-table :is(th:last-child, td) {
+  text-align: right;
+}
+.norm-body-table td {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+.norm-card-title-row .norm-value small {
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+.measure-card .measure-diagram .pocket-diagram {
+  width: 100%;
+  max-height: 240px;
+}
+.pocket-diagram-label {
+  font: 15px var(--font-numeric);
+}
+@media (max-width: 640px) {
+  html .normative-card {
+    min-height: 110px;
+    padding: 5px var(--space-3) var(--space-2);
+    gap: var(--space-1);
+  }
+  .normative-card .card-badges {
+    display: none;
+  }
+  /* The clamp lives on the value box so the unit stays inline ("2.50 m"). */
+  .normative-card .norm-card-link > span,
+  .norm-card-title-row .norm-value {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .norm-card-title-row .norm-value small {
+    line-height: 1.2;
+  }
+  .normative-card .norm-card-body p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    margin: 4px 0 0;
+  }
+  .measures-page .measure-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  html .measures-page .measure-card {
+    padding: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .measure-card .measure-diagram {
+    padding: var(--space-1);
+    margin: 0;
+  }
+  .measure-card .measure-diagram .pocket-diagram {
+    max-height: 128px;
+  }
+  .measure-card .pocket-diagram-label {
+    font-size: 23px;
+  }
+  .measure-card .measure-actions {
+    padding-top: 0;
+  }
+}
 /* ------------------------------------------- compact reference value card */
 /* About 35–40% shorter: label and value share one row. */
 html .detail-copy .highlight-value {
@@ -187,7 +340,7 @@ html .detail-copy .highlight-value {
   gap: 2px 12px;
   margin: 4px 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 html .detail-copy .highlight-value .eyebrow {
   margin: 0;
@@ -221,7 +374,7 @@ html .detail-copy .highlight-value strong small {
     align-items: flex-start;
     padding: 10px 12px;
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: var(--radius-panel);
     transform: translateX(-50%);
   }
   .mobile-search-sheet .global-search {

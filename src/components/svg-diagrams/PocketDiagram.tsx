@@ -8,31 +8,35 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
     m.unit === "m²/persona" ? "m² por persona" : (m.unit ?? "m"),
   );
   if (m.diagram === "ratio") {
+    const [amount, ...unit] = value.split(" ");
     return (
       <svg
+        className="diagram-svg pocket-diagram"
         viewBox="0 0 300 280"
         role="img"
         aria-label={m.title + ": " + value}
-        style={{ width: "100%", maxHeight: 240 }}
       >
         <rect
-          x="55"
-          y="45"
-          width="190"
-          height="190"
+          x="45"
+          y="35"
+          width="210"
+          height="210"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         />
         <text
           x="150"
-          y="140"
+          y="129"
           fill="currentColor"
-          fontSize="15"
+          className="pocket-diagram-label"
           textAnchor="middle"
           dominantBaseline="central"
         >
-          {value}
+          <tspan>{amount}</tspan>
+          <tspan x="150" dy="26">
+            {unit.join(" ")}
+          </tspan>
         </text>
       </svg>
     );
@@ -43,10 +47,10 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
     const vertical = label.startsWith("Altura");
     return (
       <svg
+        className="diagram-svg pocket-diagram"
         viewBox="0 0 300 280"
         role="img"
         aria-label={`${m.title}: ${label}, ${value}`}
-        style={{ width: "100%", maxHeight: 240 }}
       >
         <path
           d={vertical ? "M75 45v190M67 45h16m-16 190h16" : "M40 125h220M40 117v16m220-16v16"}
@@ -58,7 +62,7 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
           x={vertical ? 180 : 150}
           y={vertical ? 135 : 153}
           fill="currentColor"
-          fontSize="14"
+          className="pocket-diagram-label"
           textAnchor="middle"
         >
           <tspan>{label}</tspan>
@@ -74,10 +78,10 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
   const h = (190 * depth) / Math.max(m.width, depth);
   return (
     <svg
+      className="diagram-svg pocket-diagram"
       viewBox="0 0 300 280"
       role="img"
-      aria-label={`${m.title}: ${m.width} por ${formatNormValue(depth, "m")}etros`}
-      style={{ width: "100%", maxHeight: 240 }}
+      aria-label={`${m.title}: ${formatNormValue(m.width, "m")} por ${formatNormValue(depth, "m")}`}
     >
       <g fill="none" stroke="currentColor" strokeWidth="2">
         {m.diagram === "persona" ? (
@@ -90,7 +94,7 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
         )}
         <path d="M40 245H260M40 239v12m220-12v12M275 30v190m-6-190h12m-12 190h12" />
       </g>
-      <g fill="currentColor" fontSize="14" textAnchor="middle">
+      <g fill="currentColor" className="pocket-diagram-label" textAnchor="middle">
         <text x="150" y="270">
           {formatNormValue(m.width, "m")}
         </text>

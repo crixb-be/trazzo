@@ -10,11 +10,13 @@ test("medidas filtra y las nuevas calculadoras responden", async ({ page }) => {
   await expect(page.locator("article")).toContainText("Por verificar");
   await page.goto("/calculadoras?tab=cabida");
   await expect(page.locator(".result-main")).toHaveText("560.00 m² techados");
+  await page.getByRole("button", { name: "Calculadora: Cabida de terreno" }).click();
   await page
     .getByRole("navigation", { name: "Calculadoras", exact: true })
     .getByRole("link", { name: "Aforo", exact: true })
     .click();
   await expect(page.locator(".result-main")).toHaveText("10 personas");
+  await page.getByRole("button", { name: "Calculadora: Aforo" }).click();
   await page
     .getByRole("navigation", { name: "Calculadoras", exact: true })
     .getByRole("link", { name: "Utilidades de campo", exact: true })
@@ -26,7 +28,7 @@ test("medidas filtra y las nuevas calculadoras responden", async ({ page }) => {
 
 test("materiales envía cantidades con merma una sola vez a un proyecto", async ({ page }) => {
   await createProject(page, "Prueba materiales");
-  await expect(page.getByRole("button", { name: /Prueba materiales Lima/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prueba materiales", exact: true })).toBeVisible();
   await page.goto("/calculadoras?tab=materiales");
   await page
     .getByRole("combobox", { name: /^Proyecto de destino/ })

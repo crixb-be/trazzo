@@ -28,8 +28,9 @@ test("matriz ponderada móvil, persistencia y exportaciones", async ({ page }) =
     /necesaria \(4\)/,
   );
 
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
   const svgDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar imagen SVG", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Descargar SVG", exact: true }).click();
   const svg = await svgDownload;
   expect(svg.suggestedFilename()).toBe("trazzo-relaciones.svg");
   expect(await svg.failure()).toBeNull();

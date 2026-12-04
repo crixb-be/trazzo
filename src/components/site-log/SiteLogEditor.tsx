@@ -56,18 +56,22 @@ export function SiteLogEditor({
   projects,
   onSaved,
   onDeleted,
+  quick,
+  onClose,
 }: {
   log: SiteLog | null;
   projectId: string | null;
   projects: Project[];
   onSaved: (id: string) => void;
   onDeleted: () => void;
+  quick: boolean;
+  onClose: () => void;
 }) {
   const groupId = useId();
   const { plan } = useCurrentPlan();
   const [initial] = useState(() => newVisit(projectId));
   const [saved, setSaved] = useState<SiteLog | null>(null);
-  const draftKey = siteLogDraftKey(log?.id, projectId);
+  const draftKey = siteLogDraftKey(log?.id, initial.projectId) + (quick ? ":nota" : "");
   const [edit, setEdit] = useState<SiteLogEdit | null>(null);
   const [recovered, setRecovered] = useState(false);
   const pending = useRef<SiteLogEdit | null>(null);
@@ -199,7 +203,16 @@ export function SiteLogEditor({
         }}
       >
         <div className="site-log-actions">
-          <h2>{latest ? "Editar visita" : "Nueva visita"}</h2>
+          <h2>{latest ? "Editar visita" : quick ? "Nota rápida" : "Nueva visita"}</h2>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onClose}
+            disabled={busy || photoBusy}
+          >
+            Cerrar
+          </Button>
           <span className="muted small" role="status">
             {dirty ? "Cambios sin guardar" : latest ? "Guardado" : ""}
           </span>
@@ -213,33 +226,37 @@ export function SiteLogEditor({
           </div>
         )}
         <fieldset className="site-log-form" disabled={busy || photoBusy}>
-          <fieldset className="site-log-visit-types">
-            <legend>Tipo de visita</legend>
-            <div className="site-log-segments">
-              {visitTypes.map((type) => (
-                <label key={type}>
-                  <input
-                    type="radio"
-                    name={groupId + "-visit"}
-                    checked={draft.visitType === type}
-                    onChange={() => setField("visitType", type)}
-                  />
-                  <span>{VISIT_TYPES[type]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="field-grid">
-            <label>
-              Fecha de visita
-              <input
-                className="input"
-                type="date"
-                required
-                value={draft.visitDate}
-                onChange={(event) => setField("visitDate", event.target.value)}
-              />
-            </label>
+          {!quick && (
+            <fieldset className="site-log-visit-types">
+              <legend>Tipo de visita</legend>
+              <div className="site-log-segments">
+                {visitTypes.map((type) => (
+                  <label key={type}>
+                    <input
+                      type="radio"
+                      name={groupId + "-visit"}
+                      checked={draft.visitType === type}
+                      onChange={() => setField("visitType", type)}
+                    />
+                    <span>{VISIT_TYPES[type]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <div className={quick ? undefined : "field-grid"}>
+            {!quick && (
+              <label>
+                Fecha de visita
+                <input
+                  className="input"
+                  type="date"
+                  required
+                  value={draft.visitDate}
+                  onChange={(event) => setField("visitDate", event.target.value)}
+                />
+              </label>
+            )}
             <label>
               Proyecto
               <select
@@ -248,31 +265,29 @@ export function SiteLogEditor({
                 onChange={(event) => setField("projectId", event.target.value || null)}
               >
                 <option value="">Sin proyecto</option>
-                {draft.projectId && selectedProject?.status !== "activo" && (
-                  <option value={draft.projectId}>
-                    {selectedProject?.name ?? "Proyecto eliminado"}
-                  </option>
+                {draft.projectId && !selectedProject && (
+                  <option value={draft.projectId}>Proyecto eliminado</option>
                 )}
-                {projects
-                  .filter((project) => project.status === "activo")
-                  .map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
-          <label>
-            Asistentes
-            <input
-              className="input"
-              value={draft.attendees}
-              onChange={(event) => setField("attendees", event.target.value)}
-            />
-          </label>
-          {SITE_LOG_FIELDS.map((field) => {
-            const label = SITE_LOG_SECTIONS[field];
+          {!quick && (
+            <label>
+              Asistentes
+              <input
+                className="input"
+                value={draft.attendees}
+                onChange={(event) => setField("attendees", event.target.value)}
+              />
+            </label>
+          )}
+          {(quick ? (["workStatus"] as const) : SITE_LOG_FIELDS).map((field) => {
+            const label = quick ? "Nota" : SITE_LOG_SECTIONS[field];
             const id = groupId + "-" + field;
             return (
               <div key={field}>
@@ -298,29 +313,31 @@ export function SiteLogEditor({
               </div>
             );
           })}
-          <fieldset>
-            <legend>Temas tratados</legend>
-            <div className="site-log-chips">
-              {topics.map((topic) => (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  key={topic}
-                  aria-pressed={draft.topics.includes(topic)}
-                  onClick={() =>
-                    change((previous) => ({
-                      ...previous,
-                      topics: previous.topics.includes(topic)
-                        ? previous.topics.filter((item) => item !== topic)
-                        : [...previous.topics, topic],
-                    }))
-                  }
-                >
-                  {SITE_LOG_TOPICS[topic]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {!quick && (
+            <fieldset>
+              <legend>Temas tratados</legend>
+              <div className="site-log-chips">
+                {topics.map((topic) => (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    key={topic}
+                    aria-pressed={draft.topics.includes(topic)}
+                    onClick={() =>
+                      change((previous) => ({
+                        ...previous,
+                        topics: previous.topics.includes(topic)
+                          ? previous.topics.filter((item) => item !== topic)
+                          : [...previous.topics, topic],
+                      }))
+                    }
+                  >
+                    {SITE_LOG_TOPICS[topic]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <SiteLogPhotos
             photos={draft.photos}
             busy={photoBusy}
@@ -335,7 +352,34 @@ export function SiteLogEditor({
             {emptyDraftMessage}
           </p>
         )}
-        <div className="site-log-actions site-log-editor-footer">
+        {!quick && (
+          <div className="site-log-actions site-log-secondary-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!latest || dirty || busy || photoBusy}
+              onClick={() => void exportPdf()}
+            >
+              <Download size={16} aria-hidden="true" /> Exportar Informe PDF
+            </Button>
+            {dirty && !recovered && (
+              <Button type="button" variant="ghost" disabled={busy || photoBusy} onClick={discard}>
+                Descartar cambios
+              </Button>
+            )}
+            {latest && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy || photoBusy}
+                onClick={() => void remove()}
+              >
+                <Trash2 size={16} aria-hidden="true" /> Eliminar visita
+              </Button>
+            )}
+          </div>
+        )}
+        <div className="site-log-actions site-log-editor-footer site-log-save-actions">
           <Button
             type="submit"
             variant="primary"
@@ -344,29 +388,6 @@ export function SiteLogEditor({
           >
             Guardar
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!latest || dirty || busy || photoBusy}
-            onClick={() => void exportPdf()}
-          >
-            <Download size={16} aria-hidden="true" /> Exportar Informe PDF
-          </Button>
-          {dirty && !recovered && (
-            <Button type="button" variant="ghost" disabled={busy || photoBusy} onClick={discard}>
-              Descartar cambios
-            </Button>
-          )}
-          {latest && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={busy || photoBusy}
-              onClick={() => void remove()}
-            >
-              <Trash2 size={16} aria-hidden="true" /> Eliminar visita
-            </Button>
-          )}
         </div>
       </form>
     </Card>

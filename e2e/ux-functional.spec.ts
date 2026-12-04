@@ -71,7 +71,7 @@ test("la ficha guarda y limpia el área, mantiene los parámetros y devuelve el 
   page,
 }) => {
   await createProject(page, "Proyecto con ficha");
-  const area = page.getByRole("textbox", { name: "Área construida" });
+  const area = page.getByRole("textbox", { name: "Área techada" });
   await expect(area).toHaveValue("");
   await area.press("/");
   await area.press("Control+k");
@@ -127,6 +127,7 @@ test("la ficha guarda y limpia el área, mantiene los parámetros y devuelve el 
 
 test("Bitácora recupera cambios tras navegar y los elimina al descartarlos", async ({ page }) => {
   await page.goto("/bitacora");
+  await page.getByRole("button", { name: "Nueva visita" }).click();
   const findings = page.getByLabel("Hallazgos", { exact: true });
   await findings.fill("Revisar el eje D");
   await page
@@ -137,6 +138,7 @@ test("Bitácora recupera cambios tras navegar y los elimina al descartarlos", as
     .getByRole("navigation", { name: "Navegación móvil" })
     .getByRole("link", { name: "Bitácora" })
     .click();
+  await page.getByRole("button", { name: "Nueva visita" }).click();
   await expect(findings).toHaveValue("Revisar el eje D");
   await expect(page.getByText("Recuperamos cambios sin guardar")).toBeVisible();
   await page.getByRole("button", { name: "Descartar", exact: true }).click();

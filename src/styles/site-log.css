@@ -238,3 +238,47 @@
 .site-log-save-error {
   color: var(--danger);
 }
+
+.site-log-layout:not(.site-log-layout-open) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.site-log-save-actions,
+.site-log-secondary-actions {
+  justify-content: flex-start;
+}
+.site-log-editor .site-log-save-actions {
+  margin-top: 0;
+}
+html:not(.dark) .site-log-page :is(.site-log-form, .site-log-list) .input {
+  background: var(--surface);
+  border-color: var(--input-border);
+  color: var(--text);
+}
+html:not(.dark) .site-log-page :is(.site-log-form, .site-log-list) .input:focus {
+  border-color: var(--accent);
+}
+@media (max-width: 1023px) {
+  html:has(.site-log-layout-open),
+  body:has(.site-log-layout-open) {
+    overflow-x: clip;
+  }
+  .site-log-layout .site-log-editor {
+    grid-row: 1;
+    overflow: visible;
+  }
+  .site-log-editor .site-log-save-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: calc(env(safe-area-inset-bottom) + 80px);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+  }
+  .site-log-save-actions .btn {
+    width: 100%;
+  }
+  .site-log-form :is(input, select, textarea, button) {
+    scroll-margin-bottom: 160px;
+  }
+}

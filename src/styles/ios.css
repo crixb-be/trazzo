@@ -110,7 +110,6 @@ html
     .sync-strip,
     .takeoff-table-wrap,
     .related-card,
-    .assistant-quota,
     .notice-banner,
     .payment-mode-banner,
     .home-start-strip,
@@ -242,11 +241,11 @@ html .search-box:focus-within {
   border-color: var(--accent);
 }
 html :is(.notice-banner, .payment-mode-banner, .sync-strip) {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 html .search-box kbd {
   border-color: transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--fill-tonal);
 }
 
@@ -296,7 +295,7 @@ html .badge-danger {
    text, so they sit on the plain surface where red keeps 4.5:1. */
 html :is(.warning, .highlight-value) {
   border-left: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
@@ -307,7 +306,7 @@ html .warning {
 html .toast {
   border-color: transparent;
   border-left-width: 1px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
 }
 /* Matrix room groups: a zone dot before the group name instead of a side bar. */
@@ -351,7 +350,7 @@ html .home-dashboard .status-card {
 html .tile-icon {
   width: 40px;
   height: 40px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 html .status-card-icon {
   border-radius: 50%;

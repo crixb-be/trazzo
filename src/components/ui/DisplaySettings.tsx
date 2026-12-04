@@ -45,9 +45,6 @@ export function DisplaySettings() {
             </button>
           ))}
         </div>
-        <p className="display-sample">
-          Paso mínimo <strong className="mono">0.25 m</strong>
-        </p>
       </fieldset>
     </div>
   );

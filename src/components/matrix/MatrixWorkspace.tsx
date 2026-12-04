@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Download, Printer, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RelationPlate } from "@/components/matrix/RelationPlate";
 import { SaveToProject } from "@/components/ui/SaveToProject";
@@ -499,17 +499,32 @@ export function MatrixWorkspace() {
       </div>
 
       <div className="hero-actions matrix-actions">
-        <ShareResult sheet={sheet} diagramScope=".matrix-workspace" />
-        <SaveToProject sheet={sheet} />
-        <button type="button" className="btn" disabled={!ready} onClick={exportSvg}>
-          Exportar imagen SVG
-        </button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => void exportPdf()}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!ready}
+          onClick={() => void exportPdf()}
+        >
           Exportar PDF
         </button>
-        <button type="button" className="btn" onClick={() => window.print()}>
-          Imprimir lámina
-        </button>
+        <SaveToProject sheet={sheet} />
+        <ShareResult
+          sheet={sheet}
+          diagramScope=".matrix-workspace"
+          extraItems={[
+            {
+              label: "Descargar SVG",
+              icon: <Download size={15} aria-hidden="true" />,
+              onSelect: exportSvg,
+              disabled: !ready,
+            },
+            {
+              label: "Imprimir lámina",
+              icon: <Printer size={15} aria-hidden="true" />,
+              onSelect: () => window.print(),
+            },
+          ]}
+        />
       </div>
     </div>
   );

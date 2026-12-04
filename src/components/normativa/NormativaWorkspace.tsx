@@ -8,7 +8,6 @@ import { NormativaCatalog } from "./NormativaCatalog";
 export function NormativaWorkspace() {
   const params = useSearchParams();
   const showMeasures = params.get("tab") === "medidas";
-  const measureQuery = params.get("q");
   const category = params.get("cat");
   const catalogHref = category ? "/normativa?cat=" + encodeURIComponent(category) : "/normativa";
   const measuresHref =
@@ -40,11 +39,7 @@ export function NormativaWorkspace() {
           Medidas de bolsillo
         </Link>
       </nav>
-      {showMeasures ? (
-        <MeasuresWorkspace key={measureQuery} initialQuery={measureQuery ?? ""} />
-      ) : (
-        <NormativaCatalog />
-      )}
+      {showMeasures ? <MeasuresWorkspace /> : <NormativaCatalog />}
     </>
   );
 }

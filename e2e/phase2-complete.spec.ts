@@ -14,8 +14,7 @@ test("favoritos y recientes conservan visitas", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar favorito" }).click();
   await expect(page.getByRole("button", { name: "Quitar favorito" })).toBeVisible();
   await page.goto("/normativa");
-  await page.getByRole("button", { name: /Filtrar por acceso/ }).click();
-  await page.getByRole("menuitemradio", { name: "Favoritas" }).click();
+  await page.getByRole("button", { name: "Favoritas", exact: true }).click();
   await expect(page.getByText("Relación paso–contrapaso", { exact: false }).first()).toBeVisible();
 });
 test("asistente responde sin red y conserva historial", async ({ page }) => {
@@ -42,8 +41,8 @@ test("buscador abre medidas y honorarios conserva datos entre pasos", async ({ p
   await page.getByRole("button", { name: "Anterior", exact: true }).click();
   await expect(page.getByPlaceholder("Casa Miraflores")).toHaveValue("Proyecto por pasos");
   await expect(page.locator(".quote-total-fixed")).toBeInViewport();
-  await page.getByRole("button", { name: "Preparar PDF para compartir" }).click();
-  await expect(page.getByRole("button", { name: "Compartir PDF", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Compartir PDF", exact: true })).toBeVisible();
 });
 
 test("editar precio de material importado en m² conserva cantidad", async ({ page }) => {

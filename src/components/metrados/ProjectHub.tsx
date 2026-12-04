@@ -87,7 +87,10 @@ export function ProjectHub({ project }: { project: Project }) {
       <section aria-labelledby="project-site-log-title">
         <div className="site-log-actions">
           <h3 id="project-site-log-title">Bitácora de obra</h3>
-          <Link className="btn" href={"/bitacora?project=" + encodeURIComponent(project.id)}>
+          <Link
+            className="btn"
+            href={"/bitacora?project=" + encodeURIComponent(project.id) + "&mode=visita"}
+          >
             Nueva visita
           </Link>
         </div>

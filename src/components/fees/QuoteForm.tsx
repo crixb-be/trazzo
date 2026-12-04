@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Card, Input, NumberField, Select } from "@/components/ui";
 import {
@@ -110,7 +110,7 @@ export function QuoteForm({
 
   return (
     <div className="quote-form">
-      <QuoteStepsNav step={step} onSelect={setStep} />
+      <QuoteStepsNav step={step} onSelect={setStep} total={formatPen(result.total)} />
       <QuoteStep active={step === 0} label={QUOTE_STEPS[0]}>
         <Card>
           <div className="eyebrow">01 / Datos del proyecto</div>
@@ -1034,32 +1034,6 @@ export function QuoteForm({
           </button>
         </Card>
       </QuoteStep>
-      <div className="quote-total-fixed">
-        <strong>Total: {formatPen(result.total)}</strong>
-        <span>
-          Paso {step + 1} de {QUOTE_STEPS.length}
-        </span>
-        <button
-          className="btn"
-          type="button"
-          disabled={step === 0}
-          onClick={() => setStep(step - 1)}
-          aria-label="Anterior"
-        >
-          <ChevronLeft className="quote-step-icon" size={18} aria-hidden="true" />
-          <span className="quote-step-label">Anterior</span>
-        </button>
-        <button
-          className="btn"
-          type="button"
-          disabled={step === QUOTE_STEPS.length - 1}
-          onClick={() => setStep(step + 1)}
-          aria-label="Siguiente"
-        >
-          <ChevronRight className="quote-step-icon" size={18} aria-hidden="true" />
-          <span className="quote-step-label">Siguiente</span>
-        </button>
-      </div>
     </div>
   );
 }

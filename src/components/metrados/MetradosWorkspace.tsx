@@ -1,7 +1,7 @@
 "use client";
 
 import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
-import { Download, FileText, RefreshCw } from "lucide-react";
+import { Download, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { jsPDF } from "jspdf";
 
 import Link from "next/link";
@@ -13,6 +13,11 @@ import { chapterFor, computeProjectTotals, shoppingList } from "@/lib/calculator
 import { LoadingState } from "@/components/ui/LoadingState";
 import { db, type Project, type Takeoff } from "@/lib/offline/db";
 import { useMaterials, useProjects, useTakeoffs, useSyncStatus } from "@/lib/offline/hooks";
+import {
+  clearActiveProject,
+  getActiveProjectId,
+  setActiveProject,
+} from "@/lib/projects/active-project";
 import { ProjectHub } from "./ProjectHub";
 import {
   deleteProject,
@@ -83,10 +88,12 @@ export function MetradosWorkspace() {
 
   function selectProject(id: string | null) {
     setEditor(undefined);
+    if (id) setActiveProject(id);
     window.history.replaceState(null, "", projectHref(id));
   }
 
   useEffect(() => {
+    if (activeId) setActiveProject(activeId);
     setEditor((current) => (current && current.projectId !== activeId ? undefined : current));
   }, [activeId]);
 
@@ -169,6 +176,7 @@ export function MetradosWorkspace() {
     if (!confirmed) return;
 
     await deleteProject(project.id);
+    if (getActiveProjectId() === project.id) clearActiveProject();
     if (project.id === activeId) selectProject(null);
   }
 
@@ -239,7 +247,7 @@ export function MetradosWorkspace() {
   }
 
   async function exportCsv(): Promise<void> {
-    if (!activeProject) return;
+    if (!activeProject || !takeoffs.length) return;
 
     const header = [
       "Partida",
@@ -282,7 +290,7 @@ export function MetradosWorkspace() {
   }
 
   async function exportPdf(): Promise<void> {
-    if (!activeProject) return;
+    if (!activeProject || !takeoffs.length) return;
 
     const watermark = !canExportPdf(plan);
     const [{ jsPDF }, { autoTable }] = await Promise.all([
@@ -352,40 +360,47 @@ export function MetradosWorkspace() {
   return (
     <div className="metrados-page">
       <header className="page-intro">
-        <div className="eyebrow">Proyectos</div>
+        {activeProject ? (
+          <p className="eyebrow project-page-label">Proyectos de obra</p>
+        ) : (
+          <h1 className="page-title" id="projects-heading">
+            Proyectos de obra
+          </h1>
+        )}
         <div className="page-heading-row">
           <div>
-            <h1 className="page-title" id="projects-heading">
-              Proyectos de obra
-            </h1>
             <p className="lead">
               Gestiona el expediente de cada obra: ficha, etapas, metrados, presupuesto, cálculos y
               bitácora.
             </p>
           </div>
-          <div className="inline-actions">
-            <span className="small muted" role="status">
-              {describeSyncStatus(sync)}
-            </span>
-            <Button
-              size="sm"
-              disabled={!sync.online || sync.syncing}
-              onClick={() => void syncNow()}
-            >
-              <RefreshCw size={14} aria-hidden="true" /> Sincronizar ahora
-            </Button>
-          </div>
+          {projects.length > 0 && (
+            <div className="inline-actions">
+              <span className="small muted" role="status">
+                {describeSyncStatus(sync)}
+              </span>
+              <Button
+                size="sm"
+                disabled={!sync.online || sync.syncing}
+                onClick={() => void syncNow()}
+              >
+                <RefreshCw size={14} aria-hidden="true" /> Sincronizar ahora
+              </Button>
+            </div>
+          )}
         </div>
       </header>
-      <div className="metrados-layout">
-        <ProjectList
-          projects={projects}
-          selectedId={activeProject?.id ?? null}
-          onSelect={selectProject}
-          onCreate={openNewProject}
-          onEdit={(project) => setProjectDialog({ project })}
-          onDelete={(project) => void removeProject(project)}
-        />
+      <div className={"metrados-layout" + (activeProject ? "" : " metrados-empty")}>
+        {activeProject && (
+          <ProjectList
+            projects={projects}
+            selectedId={activeProject?.id ?? null}
+            onSelect={selectProject}
+            onCreate={openNewProject}
+            onEdit={(project) => setProjectDialog({ project })}
+            onDelete={(project) => void removeProject(project)}
+          />
+        )}
         <section
           className="takeoff-main"
           aria-labelledby={activeProject ? "active-project-heading" : "projects-heading"}
@@ -393,8 +408,13 @@ export function MetradosWorkspace() {
           {!activeProject ? (
             <EmptyState
               icon={<FileText size={22} />}
-              title="Selecciona o crea un proyecto"
-              description="El plan Gratis incluye un proyecto local."
+              title="Aún no tienes proyectos"
+              description="Crea un proyecto para organizar sus partidas, cálculos y visitas."
+              action={
+                <Button variant="primary" onClick={openNewProject}>
+                  <Plus size={16} aria-hidden="true" /> Crear proyecto
+                </Button>
+              }
             />
           ) : (
             <>
@@ -404,7 +424,7 @@ export function MetradosWorkspace() {
                     {projectTypologyLabel(activeProject.typology) || "Proyecto"} ·{" "}
                     {projectStatusLabel(activeProject.status)}
                   </div>
-                  <h2 id="active-project-heading">{activeProject.name}</h2>
+                  <h1 id="active-project-heading">{activeProject.name}</h1>
                   <p className="muted small">
                     {activeProject.location || "Sin ubicación"} ·{" "}
                     {activeProject.client || "Sin cliente"}
@@ -417,19 +437,44 @@ export function MetradosWorkspace() {
                     >
                       Duplicar
                     </Button>
+                    <Button
+                      size="sm"
+                      className="project-mobile-delete"
+                      aria-label={"Eliminar " + activeProject.name}
+                      onClick={() => void removeProject(activeProject)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Eliminar
+                    </Button>
                   </div>
                 </div>
                 <div className="project-total">
                   <span className="muted small">TOTAL REFERENCIAL</span>
                   <strong className="mono">S/ {totals.grandTotal.toFixed(2)}</strong>
                   <div className="header-buttons">
-                    <Button size="sm" onClick={() => void exportCsv()}>
+                    <Button
+                      size="sm"
+                      disabled={!takeoffs.length}
+                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                      onClick={() => void exportCsv()}
+                    >
                       <Download size={14} /> CSV
                     </Button>
-                    <Button size="sm" onClick={() => void exportPdf()}>
+                    <Button
+                      size="sm"
+                      disabled={!takeoffs.length}
+                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                      onClick={() => void exportPdf()}
+                    >
                       <FileText size={14} /> PDF
                     </Button>
                   </div>
+                  {!takeoffs.length && (
+                    <small className="muted" id="project-export-hint">
+                      Agrega partidas para exportar
+                    </small>
+                  )}
                 </div>
               </div>
               <nav className="segmented project-tabs" aria-label="Secciones del proyecto">

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Check, Edit3, FolderOpen, Plus, Trash2 } from "lucide-react";
-import { Button, EmptyState, Input, Select } from "@/components/ui";
+import { Button, Input, Select } from "@/components/ui";
+import { ShareMenu } from "@/components/ui/ShareMenu";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Feedback";
 import type { Project, ProjectStatus } from "@/lib/offline/db";
@@ -27,6 +28,28 @@ export function ProjectList({
 }: ProjectListProps) {
   return (
     <aside className="project-sidebar">
+      <div className="project-selector">
+        <ShareMenu
+          label={projects.find(({ id }) => id === selectedId)?.name ?? "Proyectos"}
+          items={[
+            ...projects.map((project) => ({
+              label: project.name,
+              icon:
+                project.id === selectedId ? (
+                  <Check size={16} aria-hidden="true" />
+                ) : (
+                  <FolderOpen size={16} aria-hidden="true" />
+                ),
+              onSelect: () => onSelect(project.id),
+            })),
+            {
+              label: "Nuevo proyecto",
+              icon: <Plus size={16} aria-hidden="true" />,
+              onSelect: onCreate,
+            },
+          ]}
+        />
+      </div>
       <div className="project-sidebar-header">
         <div>
           <div className="eyebrow">Espacios locales</div>
@@ -36,54 +59,45 @@ export function ProjectList({
           <Plus size={14} aria-hidden="true" /> Nuevo proyecto
         </Button>
       </div>
-      {projects.length === 0 ? (
-        <EmptyState
-          icon={<FolderOpen size={22} />}
-          title="Sin proyectos"
-          description="Crea uno para empezar a ordenar partidas."
-          action={
-            <Button size="sm" onClick={onCreate}>
-              <Plus size={14} /> Crear
-            </Button>
-          }
-        />
-      ) : (
-        <div className="project-list">
-          {projects.map((project) => (
-            <div
-              className={"project-list-item " + (project.id === selectedId ? "active" : "")}
-              key={project.id}
+      <div className="project-list">
+        {projects.map((project) => (
+          <div
+            className={"project-list-item " + (project.id === selectedId ? "active" : "")}
+            key={project.id}
+          >
+            <button
+              type="button"
+              aria-current={project.id === selectedId ? "true" : undefined}
+              onClick={() => onSelect(project.id)}
             >
-              <button type="button" onClick={() => onSelect(project.id)}>
-                <FolderOpen size={16} aria-hidden="true" />
-                <span>
-                  <strong>{project.name}</strong>
-                  <small>{project.location || "Sin ubicación"}</small>
-                </span>
-                {project.syncState === "pending" && (
-                  <span className="sync-dot" title="Pendiente de sync" />
-                )}
+              <FolderOpen size={16} aria-hidden="true" />
+              <span>
+                <strong>{project.name}</strong>
+                <small>{project.location || "Sin ubicación"}</small>
+              </span>
+              {project.syncState === "pending" && (
+                <span className="sync-dot" title="Pendiente de sync" />
+              )}
+            </button>
+            <div className="project-item-actions">
+              <button
+                type="button"
+                onClick={() => onEdit(project)}
+                aria-label={"Editar " + project.name}
+              >
+                <Edit3 size={13} />
               </button>
-              <div className="project-item-actions">
-                <button
-                  type="button"
-                  onClick={() => onEdit(project)}
-                  aria-label={"Editar " + project.name}
-                >
-                  <Edit3 size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDelete(project)}
-                  aria-label={"Eliminar " + project.name}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onDelete(project)}
+                aria-label={"Eliminar " + project.name}
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+        ))}
+      </div>
     </aside>
   );
 }

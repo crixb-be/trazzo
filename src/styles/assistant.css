@@ -35,7 +35,7 @@ ol.chat-md-list {
   font-family: var(--font-numeric);
   font-size: var(--text-xs);
   background: var(--surface-2);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 1px 4px;
 }
 .chat-content .citation-link {
@@ -51,4 +51,15 @@ ol.chat-md-list {
 .chat-history-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.assistant-quota {
+  margin: var(--space-1) 0 0;
+}
+.assistant-sidebar summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.assistant-sidebar details p {
+  margin-bottom: 0;
 }

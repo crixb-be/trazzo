@@ -42,6 +42,17 @@ describe("local RAG", () => {
     expect(answer).toContain("**También aplica:**");
   });
 
+  it("shows an already formatted slope in related answers without repeating its decimal value", () => {
+    const primary = retrieveLocal("medida de puerta", "extractive")[0];
+    const ramp = RNE_CARDS.find(({ unit }) => unit === "12% máximo según desnivel")!;
+    const answer = buildLocalAnswer("rampa", [
+      primary,
+      { ...primary, slug: ramp.slug, card: ramp, citation: citationForCard(ramp) },
+    ]);
+    expect(answer).toContain("(12% máximo según desnivel)");
+    expect(answer).not.toContain("0.12 12%");
+  });
+
   it("puts the technical terms and exact citations in the system prompt", () => {
     const chunks = retrieveLocal("medida de puerta", "synthesis");
     const prompt = buildSystemPrompt(chunks, ["ancho mínimo", "altura libre"]);

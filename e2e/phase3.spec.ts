@@ -27,7 +27,7 @@ test("tema claro y tamaño de letra se aplican y se conservan", async ({ page })
 test.describe("bienvenida e instalación", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("dos pasos de bienvenida e Inicio con cuatro accesos fijos", async ({ page }, testInfo) => {
+  test("dos pasos de bienvenida e Inicio con el estado inicial", async ({ page }, testInfo) => {
     await page.goto("/cuenta");
     await page.getByRole("button", { name: "Ver bienvenida" }).click();
     const dialog = page.getByRole("dialog", { name: "Bienvenido a TRAZZO" });
@@ -47,17 +47,12 @@ test.describe("bienvenida e instalación", () => {
 
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Acceso rápido" })).toBeVisible();
-    const tiles = page.locator(".calculator-tile strong");
-    await expect(tiles).toHaveText([
-      "Calculadoras técnicas",
-      "Proyectos de obra",
-      "Normativa RNE",
-      "Medidas de bolsillo",
-    ]);
+    const start = page.getByRole("heading", { name: "Empieza por un proyecto o una ficha" });
+    await expect(start).toBeVisible();
+    await expect(page.getByText("Fichas recientes", { exact: true })).toHaveCount(0);
 
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Acceso rápido" })).toBeVisible();
+    await expect(start).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
@@ -70,14 +65,15 @@ test.describe("bienvenida e instalación", () => {
       page.getByRole("heading", { name: "TRAZZO en tu pantalla de inicio" }),
     ).toBeVisible();
     await page.goto("/");
-    await expect(page.locator(".calculator-tile strong")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: "Herramientas de obra" })).toBeVisible();
   });
 });
 
 test("resultado y ficha se comparten como imagen y PDF", async ({ page }, testInfo) => {
   await page.goto("/calculadoras?tab=escaleras");
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
   const imageDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Compartir imagen" }).click();
+  await page.getByRole("menuitem", { name: "Compartir imagen" }).click();
   const image = await imageDownload;
   expect(image.suggestedFilename()).toMatch(/^trazzo-\d+-contrapasos\.png$/);
   const imagePath = testInfo.outputPath("compartir-escalera.png");
@@ -88,8 +84,9 @@ test("resultado y ficha se comparten como imagen y PDF", async ({ page }, testIn
   expect(png.length).toBeGreaterThan(20000);
 
   await page.goto("/normativa/escalera-paso-contrapaso");
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
   const pdfDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Compartir PDF" }).click();
+  await page.getByRole("menuitem", { name: "Compartir PDF" }).click();
   const pdf = await pdfDownload;
   expect(pdf.suggestedFilename()).toMatch(/^trazzo-.+\.pdf$/);
   const pdfPath = testInfo.outputPath("compartir-ficha.pdf");
@@ -99,8 +96,9 @@ test("resultado y ficha se comparten como imagen y PDF", async ({ page }, testIn
   // La lámina va incrustada como imagen.
   expect(bytes.includes("/Subtype /Image")).toBe(true);
 
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
   const cardImage = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Compartir imagen" }).click();
+  await page.getByRole("menuitem", { name: "Compartir imagen" }).click();
   await (await cardImage).saveAs(testInfo.outputPath("compartir-ficha.png"));
 });
 
@@ -141,10 +139,10 @@ test("el proyecto reúne cálculos y la copia de seguridad los restaura", async 
   // La recarga solo empieza después de que Dexie termina de borrar la base.
   await Promise.all([
     page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()),
-    page.getByRole("dialog").getByRole("button", { name: "Restablecer", exact: true }).click(),
+    page.getByRole("dialog").getByRole("button", { name: "Sí, restablecer", exact: true }).click(),
   ]);
   await page.goto("/metrados");
-  await expect(page.getByRole("heading", { name: "Sin proyectos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aún no tienes proyectos" })).toBeVisible();
   await expect(page.getByText("Casa eje")).toHaveCount(0);
 
   await page.goto("/cuenta");

@@ -145,7 +145,8 @@ export function StairStep({
                   />
                   <text
                     x={scale((lastX + landingEnd) / 2)}
-                    y={scale(lastY) - 8}
+                    y={scale(lastY) + 14}
+                    dominantBaseline="hanging"
                     textAnchor="middle"
                     className="diagram-mono"
                   >

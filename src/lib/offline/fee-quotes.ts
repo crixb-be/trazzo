@@ -38,27 +38,36 @@ export async function nextQuoteCode(date = new Date()): Promise<string> {
 
 export async function saveFeeQuote(
   draft: FeeQuoteDraft,
-  options: { id?: string; code?: string; createdAt?: string } = {},
+  options: { id?: string; code?: string; createdAt?: string; projectId?: string } = {},
 ): Promise<FeeQuote> {
   if (!db) throw new Error("La base local no está disponible.");
   const localDb = db;
   const result = calculateFeeQuote(draft.input);
-  const quote = await localDb.transaction("rw", [localDb.fee_quotes, localDb.outbox], async () => {
-    const existing = options.id ? await localDb.fee_quotes.get(options.id) : undefined;
-    const now = nextUpdatedAt(existing?.updatedAt);
-    const row: FeeQuote = {
-      ...draft,
-      id: options.id ?? createLocalUuid(),
-      code: options.code ?? existing?.code ?? (await nextQuoteCode()),
-      createdAt: options.createdAt ?? existing?.createdAt ?? now,
-      updatedAt: now,
-      totals: { subtotal: result.subtotal, taxAmount: result.taxAmount, total: result.total },
-      syncState: "pending",
-    };
-    await localDb.fee_quotes.put(row);
-    await localDb.outbox.add({ table: "fee_quotes", op: "upsert", payload: row, createdAt: now });
-    return row;
-  });
+  const tables = [localDb.fee_quotes, localDb.outbox];
+  const projectId = options.projectId;
+  const quote = await localDb.transaction(
+    "rw",
+    projectId ? [...tables, localDb.projects, localDb.project_links] : tables,
+    async () => {
+      const existing = options.id ? await localDb.fee_quotes.get(options.id) : undefined;
+      const now = nextUpdatedAt(existing?.updatedAt);
+      const row: FeeQuote = {
+        ...draft,
+        id: options.id ?? createLocalUuid(),
+        code: options.code ?? existing?.code ?? (await nextQuoteCode()),
+        createdAt: options.createdAt ?? existing?.createdAt ?? now,
+        updatedAt: now,
+        totals: { subtotal: result.subtotal, taxAmount: result.taxAmount, total: result.total },
+        syncState: "pending",
+      };
+      await localDb.fee_quotes.put(row);
+      if (projectId && (await localDb.projects.get(projectId))) {
+        await localDb.project_links.put({ quoteId: row.id, projectId });
+      }
+      await localDb.outbox.add({ table: "fee_quotes", op: "upsert", payload: row, createdAt: now });
+      return row;
+    },
+  );
   scheduleSync();
   return quote;
 }

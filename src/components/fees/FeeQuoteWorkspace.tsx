@@ -25,6 +25,7 @@ import {
   saveFeeQuote,
   type FeeQuoteDraft,
 } from "@/lib/offline/fee-quotes";
+import { useActiveProject } from "@/lib/projects/active-project";
 import { QuoteProjectLink } from "./QuoteProjectLink";
 import { useFeeQuotes, useStudioProfile } from "@/lib/offline/hooks";
 import { loadCustomFeeRates, saveCustomFeeRates } from "@/lib/offline/fee-rates";
@@ -83,6 +84,9 @@ export function FeeQuoteWorkspace() {
   const selectedId = searchParams.get("quote");
   const activeQuote = quotes.find((quote) => quote.id === selectedId) ?? null;
   const studio = useStudioProfile();
+  const activeProject = useActiveProject();
+  const [projectChoice, setProjectChoice] = useState<string>();
+  const draftProjectId = projectChoice ?? activeProject?.id ?? "";
   const currentPlan = useCurrentPlan();
   const [draft, setDraft] = useState<FeeQuoteDraft>(() => initialDraft());
   const [touched, setTouched] = useState({ deliverables: false, schedule: false });
@@ -207,6 +211,7 @@ export function FeeQuoteWorkspace() {
     const fresh = initialDraft();
     setDraft(customRates ? { ...fresh, input: { ...fresh.input, rates: customRates } } : fresh);
     setLoaded(undefined);
+    setProjectChoice(undefined);
     setDirty(false);
     setTouched({ deliverables: false, schedule: false });
     setNotice("");
@@ -229,7 +234,7 @@ export function FeeQuoteWorkspace() {
         draft,
         activeQuote
           ? { id: activeQuote.id, code: activeQuote.code, createdAt: activeQuote.createdAt }
-          : undefined,
+          : { projectId: draftProjectId || undefined },
       );
       if (selectSaved) {
         setLoaded({ id: saved.id, updatedAt: saved.updatedAt });
@@ -348,7 +353,11 @@ export function FeeQuoteWorkspace() {
               </button>
             ))}
           </div>
-          {activeQuote && <QuoteProjectLink quoteId={activeQuote.id} />}
+          <QuoteProjectLink
+            quoteId={activeQuote?.id ?? null}
+            defaultId={draftProjectId}
+            onSelect={setProjectChoice}
+          />
           {activeQuote && (
             <div className="sidebar-actions">
               <Button variant="secondary" onClick={() => void changeQuote(activeQuote.id, true)}>
@@ -397,18 +406,20 @@ export function FeeQuoteWorkspace() {
           }
           onSave={() => void save()}
           onPreview={() => setPreview(true)}
-          onDownload={download}
+          shareActions={
+            <ShareProposal
+              quote={quoteForPdf()}
+              result={result}
+              studio={studio}
+              watermark={watermarked}
+              onDownload={() => void download()}
+            />
+          }
           saving={saving}
           paymentValid={paymentValidation.ok}
           notice={notice}
         />
       </div>
-      <ShareProposal
-        quote={quoteForPdf()}
-        result={result}
-        studio={studio}
-        watermark={!canExportCleanProposal(currentPlan.plan)}
-      />
       {studio.fullName === "" && (
         <p className="profile-hint">
           Agrega tu nombre y N° CAP en <a href="/cuenta">Cuenta</a> para personalizar la propuesta.

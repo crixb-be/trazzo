@@ -1,41 +1,55 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Star } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Chip } from "@/components/ui/Chip";
 
 export function SectorFilters<Id extends string>({
   options,
   sector,
   onSectorChange,
-  codes,
-  normCode,
-  onNormChange,
+  favorites,
+  onToggleFavorites,
+  count,
+  children,
 }: {
   options: readonly { id: Id; label: string }[];
   sector: Id;
   onSectorChange: (id: Id) => void;
-  codes: readonly string[];
-  normCode: string;
-  onNormChange: (code: string) => void;
+  favorites: boolean;
+  onToggleFavorites: () => void;
+  count: string;
+  children?: ReactNode;
 }) {
   const row = useRef<HTMLDivElement>(null);
 
-  // Keep the active sector visible in the horizontally scrolling row (deep links, back navigation).
   useEffect(() => {
+    if (sector === "todos") return;
     const container = row.current;
-    const active = container?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!container || !active || container.scrollWidth <= container.clientWidth) return;
+    const active = container?.querySelector<HTMLElement>('[data-sector][aria-pressed="true"]');
+    if (!container || !active) return;
     const box = container.getBoundingClientRect();
     const pill = active.getBoundingClientRect();
-    container.scrollLeft += pill.left - box.left - (box.width - pill.width) / 2;
+    if (pill.left < box.left || pill.right > box.right)
+      container.scrollLeft += pill.left - box.left - (box.width - pill.width) / 2;
   }, [sector]);
 
   return (
     <div className="sector-filters">
-      <div className="filter-row sector-filter-row" role="group" aria-label="Sector" ref={row}>
+      <div
+        className="filter-row sector-filter-row"
+        role="group"
+        aria-label="Filtros de catálogo"
+        ref={row}
+      >
+        <Chip active={favorites} aria-pressed={favorites} onClick={onToggleFavorites}>
+          <Star size={14} fill={favorites ? "currentColor" : "none"} aria-hidden="true" />
+          Favoritas
+        </Chip>
         {options.map(({ id, label }) => (
           <Chip
             key={id}
+            data-sector={id}
             active={sector === id}
             aria-pressed={sector === id}
             onClick={() => onSectorChange(id)}
@@ -43,22 +57,11 @@ export function SectorFilters<Id extends string>({
             {label}
           </Chip>
         ))}
+        {children}
       </div>
-      {codes.length > 1 && (
-        <div className="norm-code-row" role="group" aria-label="Código de norma">
-          {["Todos", ...codes].map((code) => (
-            <button
-              type="button"
-              key={code}
-              className={"norm-code-chip " + (normCode === code ? "active" : "")}
-              aria-pressed={normCode === code}
-              onClick={() => onNormChange(code)}
-            >
-              {code}
-            </button>
-          ))}
-        </div>
-      )}
+      <span className="catalog-count mono" role="status">
+        {count}
+      </span>
     </div>
   );
 }

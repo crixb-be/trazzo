@@ -1,3 +1,4 @@
+import { formatNormValue } from "@/lib/ui/format";
 import type { RetrievedChunk } from "./retrieve";
 
 export const NO_RESULT_ANSWER =
@@ -8,12 +9,7 @@ const DISCLAIMER = "Verifica la edición vigente del RNE (MVCS) antes de usarlo 
 function referenceValue(chunk: RetrievedChunk): string {
   const card = chunk.card;
   if (card?.min_value === null || card?.min_value === undefined) return "";
-  // Lengths read as in drawings ("0.90 m"); other units keep their own precision.
-  const value =
-    typeof card.min_value === "number" && card.unit.trim() === "m"
-      ? card.min_value.toFixed(2)
-      : String(card.min_value);
-  return `${value} ${card.unit}`.trim();
+  return formatNormValue(card.min_value, card.unit);
 }
 
 /**

@@ -6,7 +6,6 @@ import {
   Cloud,
   FileUp,
   FolderOpen,
-  Github,
   ImageUp,
   Images,
   RotateCcw,
@@ -14,16 +13,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import {
-  Badge,
-  BillingToggle,
-  Button,
-  Card,
-  confirmDialog,
-  DisplaySettings,
-  Input,
-  toast,
-} from "@/components/ui";
+import { Badge, BillingToggle, Button, Card, DisplaySettings, Input, toast } from "@/components/ui";
+import { Modal } from "@/components/ui/Modal";
+import { clearActiveProject } from "@/lib/projects/active-project";
 import { AccountAccess } from "./AccountAccess";
 import { BackupCard } from "./BackupCard";
 import { OnboardingButton } from "@/components/onboarding/Onboarding";
@@ -101,6 +93,8 @@ export function AccountWorkspace() {
   const [email, setEmail] = useState("");
   const { plan: currentPlan, studentVerified } = useCurrentPlan();
   const { id: workspaceId } = useWorkspace();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [name, setName] = useState("");
   const [capNumber, setCapNumber] = useState("");
   const [studioName, setStudioName] = useState("");
@@ -315,19 +309,16 @@ export function AccountWorkspace() {
   }
 
   async function resetLocal(): Promise<void> {
-    if (workspaceId !== GUEST_WORKSPACE) return;
-    const local = getActiveDatabase();
-    const confirmed = await confirmDialog({
-      title: "¿Restablecer los datos de este dispositivo?",
-      message:
-        "Se borrarán los proyectos, metrados y cotizaciones guardados en el espacio sin cuenta.",
-      confirmLabel: "Restablecer",
-      danger: true,
-    });
-    if (!confirmed || local !== getActiveDatabase()) return;
-    await local.delete();
-    // The connection is closed after deleting: reload so the app reopens and reseeds it.
-    window.location.reload();
+    if (workspaceId !== GUEST_WORKSPACE || resetting) return;
+    setResetting(true);
+    try {
+      await getActiveDatabase().delete();
+      clearActiveProject();
+      window.location.reload();
+    } catch {
+      setNotice("No se pudieron restablecer los datos.");
+      setResetting(false);
+    }
   }
 
   return (
@@ -597,20 +588,6 @@ export function AccountWorkspace() {
           <DisplaySettings />
           <WelcomeGuideButton />
         </Card>
-        {workspaceId === GUEST_WORKSPACE && (
-          <Card>
-            <div className="eyebrow">Datos del dispositivo</div>
-            <h2>{sync.online ? "En línea" : "Trabajando sin conexión"}</h2>
-            <p className="muted small">
-              Restablece los datos guardados en el espacio sin cuenta de este dispositivo.
-            </p>
-            <div className="hero-actions">
-              <Button variant="danger" onClick={() => void resetLocal()}>
-                <RotateCcw size={15} /> Restablecer datos
-              </Button>
-            </div>
-          </Card>
-        )}
       </div>
 
       <section className="account-section">
@@ -641,7 +618,7 @@ export function AccountWorkspace() {
                 {currentPlan === plan && <Badge variant="ok">Plan actual</Badge>}
                 <div className="plan-name">{definition.label}</div>
                 <div className="price">
-                  {formatPlanPrice(plan, billingCycle)}
+                  {plan === "free" ? "S/ 0" : formatPlanPrice(plan, billingCycle)}
                   {plan !== "free" && billingCycle === "annual" && (
                     <small className="muted plan-equivalent">
                       ≈ S/ {monthlyEquivalent(plan, billingCycle).toFixed(2)} / mes · ahorra{" "}
@@ -743,48 +720,43 @@ export function AccountWorkspace() {
         publicada por el MVCS antes de usar en expedientes.
       </p>
 
-      <section className="card developer-card" aria-labelledby="developer-title">
-        <h2 id="developer-title">Información del desarrollador</h2>
-        <div className="developer-profile">
-          {APP_INFO.developer.photoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className="developer-avatar"
-              src={APP_INFO.developer.photoSrc}
-              width={48}
-              height={48}
-              alt="Foto de Cristhian Bustamante"
-            />
-          ) : (
-            <span className="developer-avatar" aria-hidden="true">
-              CB
-            </span>
-          )}
-          <div className="developer-copy">
-            <strong>{APP_INFO.developer.name}</strong>
-            <p className="muted small">{APP_INFO.developer.subtitle}</p>
-            <p className="mono small">
-              {APP_INFO.name} · v{APP_INFO.version}
-            </p>
-            <div className="developer-stack">
-              {APP_INFO.stack.map((item) => (
-                <span className="badge" key={item}>
-                  {item}
-                </span>
-              ))}
-            </div>
-            <a
-              className="source-link"
-              href={APP_INFO.developer.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub de Cristhian Bustamante"
+      {workspaceId === GUEST_WORKSPACE && (
+        <section
+          className="card account-section account-danger"
+          aria-labelledby="account-danger-title"
+        >
+          <h2 id="account-danger-title">Zona de peligro</h2>
+          <p className="muted">
+            Borra los datos locales del espacio sin cuenta de este dispositivo.
+          </p>
+          <Button variant="danger" onClick={() => setConfirmReset(true)}>
+            <RotateCcw size={15} aria-hidden="true" /> Restablecer datos
+          </Button>
+        </section>
+      )}
+      {confirmReset && workspaceId === GUEST_WORKSPACE && (
+        <Modal
+          title="¿Restablecer los datos de este dispositivo?"
+          description="Se borrarán los proyectos, metrados, visitas y cotizaciones guardados en el espacio sin cuenta. Esta acción es permanente."
+          onClose={() => {
+            if (!resetting) setConfirmReset(false);
+          }}
+        >
+          <div className="dialog-actions">
+            <Button
+              data-initial-focus
+              variant="secondary"
+              disabled={resetting}
+              onClick={() => setConfirmReset(false)}
             >
-              <Github size={16} aria-hidden="true" /> GitHub
-            </a>
+              Cancelar
+            </Button>
+            <Button variant="danger" disabled={resetting} onClick={() => void resetLocal()}>
+              Sí, restablecer
+            </Button>
           </div>
-        </div>
-      </section>
+        </Modal>
+      )}
     </div>
   );
 }

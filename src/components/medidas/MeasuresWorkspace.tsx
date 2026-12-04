@@ -1,20 +1,24 @@
 "use client";
-import { Star } from "lucide-react";
+
+import { FolderPlus, Search, Star } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge } from "@/components/ui/Badge";
+import { Chip } from "@/components/ui/Chip";
+import { Modal } from "@/components/ui/Modal";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { SectorFilters } from "@/components/normativa/SectorFilters";
-import { codesForSector, matchesSector, SECTORS, type SectorId } from "@/lib/normativa/sectors";
+import { matchesSector, SECTORS } from "@/lib/normativa/sectors";
 import { MEASURES } from "@/data/medidas";
-import { AccessFilterMenu } from "@/components/ui/AccessFilterMenu";
 import { PocketDiagram } from "@/components/svg-diagrams/PocketDiagram";
 import { SaveToProject } from "@/components/ui/SaveToProject";
 import { ShareResult } from "@/components/ui/ShareResult";
 import { measureResultSheet } from "@/lib/share/workspace-sheets";
-import { MEASURE_FAMILY, familyOf } from "@/lib/ui/families";
 import { toggleFavorite, useLibraryActivity } from "@/lib/offline/library";
-import { matchesAccessFilter, measureFavoriteKey, type AccessFilter } from "@/lib/ui/access-filter";
+import { matchesAccessFilter, measureFavoriteKey, parseAccessFilter } from "@/lib/ui/access-filter";
+import { normalize } from "@/lib/search/normalize";
+
 const measureCodes = new Set(MEASURES.map(({ norm_code }) => norm_code));
+const categories = [...new Set(MEASURES.map(({ category }) => category))];
 const measureSectors = [
   ...SECTORS.filter(
     ({ id, codes }) => id === "todos" || codes.some((code) => measureCodes.has(code)),
@@ -22,34 +26,46 @@ const measureSectors = [
   { id: "referencias", label: "Referencias de diseño" } as const,
 ];
 
-export function MeasuresWorkspace({ initialQuery }: { initialQuery: string }) {
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState("Todas");
-  const [sector, setSector] = useState<SectorId | "referencias">("todos");
-  const [normCode, setNormCode] = useState("Todos");
-  const [access, setAccess] = useState<AccessFilter>("todas");
+export function MeasuresWorkspace() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const query = searchParams.get("q") ?? "";
+  const category = searchParams.get("cat");
+  const sector = measureSectors.find(({ id }) => id === searchParams.get("sector"))?.id ?? "todos";
+  const normCode = searchParams.get("norm");
+  const access = parseAccessFilter(searchParams);
+  const [saving, setSaving] = useState<(typeof MEASURES)[number] | null>(null);
   const activity = useLibraryActivity();
   const favorites = new Set(activity.filter((a) => a.favorite).map((a) => a.slug));
-  const normalize = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+
+  function syncUrl(changes: Record<string, string | null>) {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [name, value] of Object.entries(changes)) {
+      if (value !== null) params.set(name, value);
+      else params.delete(name);
+    }
+    window.history.replaceState(
+      null,
+      "",
+      params.size ? pathname + "?" + params.toString() : pathname,
+    );
+  }
+
   const matches = MEASURES.filter(
     (m) =>
-      (category === "Todas" || category === m.category) &&
+      (!category || category === "Todas" || category === m.category) &&
       (sector === "todos" ||
         (sector === "referencias"
           ? !m.norm_code
           : Boolean(m.norm_code && matchesSector(sector, m.norm_code)))) &&
-      (normCode === "Todos" || normCode === m.norm_code) &&
-      // Pocket measures are all free reference content.
+      (!normCode || normCode === "Todos" || normCode === m.norm_code) &&
       matchesAccessFilter(access, {
         isPro: false,
         favorite: favorites.has(measureFavoriteKey(m.id)),
       }) &&
       normalize([m.title, m.note, m.norm_code, m.article].join(" ")).includes(normalize(query)),
   );
+
   return (
     <div className="measures-page">
       <header className="page-intro">
@@ -60,107 +76,102 @@ export function MeasuresWorkspace({ initialQuery }: { initialQuery: string }) {
           de verificación.
         </p>
       </header>
-      <div className="measures-toolbar">
-        <div className="field">
-          <label htmlFor="measures-query">Buscar medidas</label>
+      <div className="catalog-toolbar measures-toolbar">
+        <div className="search-box catalog-search">
+          <Search size={17} aria-hidden="true" />
           <input
-            id="measures-query"
             className="input"
+            aria-label="Buscar medidas"
             value={query}
             placeholder="Persona, baño, clóset…"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(event) => syncUrl({ q: event.target.value })}
           />
         </div>
-        <div className="field">
-          <label htmlFor="measures-category">Categoría</label>
-          <select
-            id="measures-category"
-            className="select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {[
-              "Todas",
-              "Antropometría",
-              "Mobiliario",
-              "Ambientes",
-              "Montaje",
-              "Salud",
-              "Educación",
-              "Servicios Comunales",
-            ].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-        <AccessFilterMenu value={access} onChange={setAccess} />
       </div>
       <SectorFilters
         options={measureSectors}
         sector={sector}
-        onSectorChange={(next) => {
-          if (next === sector) return;
-          setSector(next);
-          setNormCode("Todos");
-        }}
-        codes={
-          sector === "todos" || sector === "referencias"
-            ? []
-            : codesForSector(sector).filter((code) => measureCodes.has(code))
+        onSectorChange={(next) => syncUrl({ sector: next === "todos" ? null : next, norm: null })}
+        favorites={access === "favoritas"}
+        onToggleFavorites={() =>
+          syncUrl({ acceso: access === "favoritas" ? null : "favoritas", free: null })
         }
-        normCode={normCode}
-        onNormChange={setNormCode}
-      />
-      <p className="result-count mono" role="status">
-        {matches.length} fichas
-      </p>
-      <div className="measure-grid">
-        {matches.map((m) => (
-          <article className="card measure-card" key={m.id}>
-            <div className="measure-card-head">
-              <Badge variant="norma" family={familyOf(MEASURE_FAMILY, m.category)}>
-                {m.category}
-              </Badge>
-              <VerificationBadge source={m} hideVerified />
-              <button
-                type="button"
-                className="icon-btn measure-favorite"
-                aria-pressed={favorites.has(measureFavoriteKey(m.id))}
-                aria-label={
-                  (favorites.has(measureFavoriteKey(m.id))
-                    ? "Quitar de favoritas: "
-                    : "Guardar en favoritas: ") + m.title
-                }
-                onClick={() => void toggleFavorite(measureFavoriteKey(m.id))}
-              >
-                <Star size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <h2>{m.title}</h2>
-            <div className="measure-diagram">
-              <PocketDiagram measure={m} />
-            </div>
-            <p className="measure-note">{m.note}</p>
-            <small className="muted">
-              {m.norm_code
-                ? [m.norm_code, m.article, m.source_resolution].filter(Boolean).join(" · ")
-                : "Referencia de diseño · pendiente de fuente"}
-            </small>
-            <div className="measure-actions" aria-label={`Acciones de ${m.title}`}>
-              <ShareResult sheet={measureResultSheet(m)} diagramScope=".measure-card" />
-              <SaveToProject sheet={measureResultSheet(m)} />
-            </div>
-          </article>
+        count={matches.length === 1 ? "1 medida" : matches.length + " medidas"}
+      >
+        <span className="sector-filter-divider" aria-hidden="true" />
+        {categories.map((name) => (
+          <Chip
+            key={name}
+            active={category === name}
+            aria-pressed={category === name}
+            onClick={() => syncUrl({ cat: category === name ? null : name })}
+          >
+            {name}
+          </Chip>
         ))}
+      </SectorFilters>
+      <div className="measure-grid">
+        {matches.map((m) => {
+          const favorite = favorites.has(measureFavoriteKey(m.id));
+          return (
+            <article className="card measure-card" key={m.id}>
+              <div className="measure-diagram">
+                <PocketDiagram measure={m} />
+              </div>
+              <h2>{m.title}</h2>
+              <p className="measure-note">{m.note}</p>
+              <div className="measure-card-head">
+                <VerificationBadge source={m} hideVerified />
+                <div className="measure-actions">
+                  <button
+                    type="button"
+                    className="icon-btn measure-favorite"
+                    aria-pressed={favorite}
+                    aria-label={
+                      (favorite ? "Quitar de favoritas: " : "Agregar a favoritas: ") + m.title
+                    }
+                    onClick={() => void toggleFavorite(measureFavoriteKey(m.id))}
+                  >
+                    <Star size={16} aria-hidden="true" />
+                  </button>
+                  <ShareResult
+                    sheet={measureResultSheet(m)}
+                    diagramScope=".measure-card"
+                    actionLabel={"Acciones de " + m.title}
+                    extraItems={[
+                      {
+                        label: "Guardar en proyecto",
+                        icon: <FolderPlus size={14} aria-hidden="true" />,
+                        onSelect: () => setSaving(m),
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
       {!matches.length && (
         <p className="panel-empty muted">
-          {access === "pro"
-            ? "Las medidas de bolsillo son gratuitas: no hay contenido PRO en esta sección."
-            : access === "favoritas"
-              ? "Aún no tienes medidas favoritas. Toca la estrella de una ficha para guardarla."
-              : "No hay medidas con ese filtro."}
+          {access === "favoritas"
+            ? "No hay medidas favoritas con estos filtros."
+            : "No hay medidas con ese filtro."}{" "}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              syncUrl({ q: null, cat: null, sector: null, norm: null, acceso: null, free: null })
+            }
+          >
+            Limpiar filtros
+          </button>
         </p>
+      )}
+      {saving && (
+        <Modal title="Guardar en proyecto" onClose={() => setSaving(null)}>
+          <SaveToProject sheet={measureResultSheet(saving)} onClose={() => setSaving(null)} />
+        </Modal>
       )}
     </div>
   );

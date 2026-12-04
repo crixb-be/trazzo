@@ -1,72 +1,73 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { Download, FileText } from "lucide-react";
+import { useState } from "react";
+import { ShareMenu } from "@/components/ui/ShareMenu";
+import { toast } from "@/components/ui";
 import type { FeeQuote, StudioProfile } from "@/lib/offline/db";
 import type { FeeQuoteResult } from "@/lib/calculators/fees";
+
 export function ShareProposal({
   quote,
   result,
   studio,
   watermark,
+  onDownload,
 }: {
   quote: FeeQuote;
   result: FeeQuoteResult;
   studio: StudioProfile;
   watermark: boolean;
+  onDownload: () => void;
 }) {
-  const [file, setFile] = useState<File | null>(null),
-    [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
-  const signature = JSON.stringify([quote, result, studio, watermark]);
-  const [preparedFor, setPreparedFor] = useState("");
-  useEffect(() => {
-    setFile(null);
-  }, [signature]);
-  async function prepare() {
+  const [busy, setBusy] = useState(false);
+
+  async function share() {
     setBusy(true);
     try {
       const { buildProposalPdf } = await import("@/lib/pdf/export-proposal");
       const pdf = buildProposalPdf(quote, result, { studio, watermark });
-      setFile(new File([pdf.output("blob")], quote.code + ".pdf", { type: "application/pdf" }));
-      setPreparedFor(signature);
-      setNotice("PDF listo. Pulsa Compartir PDF para elegir la aplicación.");
+      const file = new File([pdf.output("blob")], quote.code + ".pdf", { type: "application/pdf" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Propuesta TRAZZO" });
+          return;
+        } catch (error) {
+          if ((error as Error).name === "AbortError") return;
+        }
+      }
+      pdf.save(file.name);
+      toast("PDF descargado. Puedes enviarlo desde Archivos.", "ok");
     } catch {
-      setNotice("No se pudo preparar el PDF.");
+      toast("No se pudo preparar el PDF.", "error");
     } finally {
       setBusy(false);
     }
   }
-  async function share() {
-    if (!file || preparedFor !== signature) return;
-    try {
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Propuesta TRAZZO" });
-        setNotice("PDF compartido.");
-      } else {
-        const url = URL.createObjectURL(file),
-          link = document.createElement("a");
-        link.href = url;
-        link.download = file.name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setNotice("PDF descargado. Puedes enviarlo desde Archivos.");
-      }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError")
-        setNotice("No se pudo compartir. Puedes usar la descarga PDF.");
-    }
-  }
+
   return (
-    <div className="card">
-      <h3>Compartir propuesta</h3>
-      <button className="btn" disabled={busy} onClick={() => void prepare()}>
-        {busy ? "Preparando…" : "Preparar PDF para compartir"}
-      </button>
-      {file && preparedFor === signature && (
-        <button className="btn btn-primary" onClick={() => void share()}>
-          Compartir PDF
-        </button>
+    <>
+      <ShareMenu
+        items={[
+          {
+            label: "Descargar PDF",
+            icon: <Download size={15} aria-hidden="true" />,
+            onSelect: onDownload,
+            disabled: busy,
+          },
+          {
+            label: "Compartir PDF",
+            icon: <FileText size={15} aria-hidden="true" />,
+            onSelect: () => void share(),
+            disabled: busy,
+          },
+        ]}
+      />
+      {busy && (
+        <span className="sr-only" role="status">
+          Preparando PDF…
+        </span>
       )}
-      <p role="status">{notice}</p>
-    </div>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import {
   sheetText,
   type ResultSheet,
 } from "@/lib/share/result-sheet";
+import { ShareMenu } from "./ShareMenu";
 import { toast } from "./Feedback";
 
 type Format = "png" | "pdf";
@@ -32,10 +33,14 @@ function download(file: File): void {
 export function ShareResult({
   sheet,
   diagramScope,
+  actionLabel,
+  extraItems = [],
 }: {
   sheet: ResultSheet;
   /** CSS selector of the ancestor that holds this result's SVG plate. */
   diagramScope?: string;
+  actionLabel?: string;
+  extraItems?: React.ComponentProps<typeof ShareMenu>["items"];
 }) {
   const studio = useStudioProfile();
   const { plan } = useCurrentPlan();
@@ -97,24 +102,30 @@ export function ShareResult({
 
   return (
     <div className="share-result" ref={root} role="group" aria-label="Compartir">
-      <button
-        type="button"
-        className="btn btn-sm"
-        disabled={busy !== null}
-        onClick={() => void send("png")}
-      >
-        <ImageDown size={14} aria-hidden="true" />
-        {busy === "png" ? "Preparando…" : "Compartir imagen"}
-      </button>
-      <button
-        type="button"
-        className="btn btn-sm"
-        disabled={busy !== null}
-        onClick={() => void send("pdf")}
-      >
-        <FileText size={14} aria-hidden="true" />
-        {busy === "pdf" ? "Preparando…" : "Compartir PDF"}
-      </button>
+      <ShareMenu
+        label={actionLabel}
+        variant={actionLabel ? "icon" : undefined}
+        items={[
+          {
+            label: "Compartir imagen",
+            icon: <ImageDown size={14} aria-hidden="true" />,
+            onSelect: () => void send("png"),
+            disabled: busy !== null,
+          },
+          {
+            label: "Compartir PDF",
+            icon: <FileText size={14} aria-hidden="true" />,
+            onSelect: () => void send("pdf"),
+            disabled: busy !== null,
+          },
+          ...extraItems,
+        ]}
+      />
+      {busy && (
+        <span className="sr-only" role="status">
+          Preparando archivo…
+        </span>
+      )}
     </div>
   );
 }

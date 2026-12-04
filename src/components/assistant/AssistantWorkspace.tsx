@@ -5,6 +5,7 @@ import { Send, Square } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { DefaultChatTransport, safeValidateUIMessages } from "ai";
 import { useChat } from "@ai-sdk/react";
+import { Modal } from "@/components/ui/Modal";
 import { Card, Button } from "@/components/ui";
 import type { UIMessage } from "ai";
 import { db } from "@/lib/offline/db";
@@ -43,9 +44,10 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
     }),
   });
   const cards = useCards();
-  const { plan, ownerPreviewFree } = useCurrentPlan();
+  const { plan, ownerPreviewFree, signedIn } = useCurrentPlan();
   const [history, setHistory] = useState<"loading" | "ready" | "failed">("loading");
   const [historyNotice, setHistoryNotice] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
   const writeQueue = useRef(Promise.resolve());
 
   async function readHistory(isActive = () => true) {
@@ -75,11 +77,14 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
     };
   }, []);
 
-  async function resetHistory() {
+  async function resetHistory(clearMessages = false) {
+    setConfirmClear(false);
     setHistory("loading");
     try {
       if (!db) throw new Error("IndexedDB");
+      await writeQueue.current;
       await db.meta.delete("assistant-history");
+      if (clearMessages) chat.setMessages([]);
       setHistoryNotice("");
       setHistory("ready");
     } catch {
@@ -179,7 +184,7 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
                 size="sm"
                 variant="ghost"
                 disabled={busy}
-                onClick={() => chat.setMessages([])}
+                onClick={() => setConfirmClear(true)}
               >
                 Borrar historial de este dispositivo
               </Button>
@@ -237,6 +242,7 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
               </Button>
             )}
           </form>
+          <AssistantQuota limits={limits} plan={signedIn ? plan : "free"} />
           {chat.error && (
             <button
               className="source-link regenerate-button"
@@ -252,17 +258,31 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
           </p>
         </Card>
         <aside className="assistant-sidebar">
-          <AssistantQuota limits={limits} />
-          <Card>
-            <div className="eyebrow">Cómo responde</div>
-            <h3>Solo con el RNE</h3>
+          <details className="card">
+            <summary>Cómo responde</summary>
             <p className="muted small">
-              Cada respuesta se arma con las fichas del RNE cargadas en TRAZZO y cita su fuente. Si
-              el dato no está, lo dice.
+              Cita las fichas del RNE cargadas en TRAZZO. Las respuestas sin conexión se preparan en
+              este dispositivo y no consumen el cupo diario.
             </p>
-          </Card>
+          </details>
         </aside>
       </div>
+      {confirmClear && (
+        <Modal
+          title="¿Borrar el historial de este dispositivo?"
+          description="Se eliminarán todas las conversaciones del asistente guardadas en este dispositivo."
+          onClose={() => setConfirmClear(false)}
+        >
+          <div className="dialog-actions">
+            <Button data-initial-focus variant="secondary" onClick={() => setConfirmClear(false)}>
+              Cancelar
+            </Button>
+            <Button variant="danger" onClick={() => void resetHistory(true)}>
+              Sí, borrar historial
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

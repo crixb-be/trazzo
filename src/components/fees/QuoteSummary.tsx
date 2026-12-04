@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, Eye, Save } from "lucide-react";
+import type { ReactNode } from "react";
+import { Eye, Save } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import {
   formatPen,
@@ -15,7 +16,7 @@ interface QuoteSummaryProps {
   onTaxChange: (tax: TaxMode) => void;
   onSave: () => void;
   onPreview: () => void;
-  onDownload: () => void;
+  shareActions: ReactNode;
   saving: boolean;
   paymentValid: boolean;
   notice: string;
@@ -27,7 +28,7 @@ export function QuoteSummary({
   onTaxChange,
   onSave,
   onPreview,
-  onDownload,
+  shareActions,
   saving,
   paymentValid,
   notice,
@@ -98,15 +99,13 @@ export function QuoteSummary({
         </div>
       )}
       <div className="summary-actions">
-        <Button onClick={onSave} disabled={saving || !paymentValid}>
+        <Button variant="primary" onClick={onSave} disabled={saving || !paymentValid}>
           {<Save size={15} />} {saving ? "Guardando…" : "Guardar cotización"}
         </Button>
         <Button variant="secondary" onClick={onPreview}>
           <Eye size={15} /> Vista previa
         </Button>
-        <Button variant="secondary" onClick={onDownload}>
-          <Download size={15} /> Descargar PDF
-        </Button>
+        {shareActions}
       </div>
       {notice && <p className="notice-inline">{notice}</p>}
     </Card>

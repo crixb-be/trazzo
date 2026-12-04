@@ -26,9 +26,6 @@
 .display-settings p {
   margin: 6px 0 0;
 }
-.display-sample {
-  font-size: var(--text-md);
-}
 .segmented {
   display: grid;
   grid-auto-flow: column;
@@ -392,4 +389,86 @@
 .calculator-result-actions > .save-to-project {
   flex-basis: 100%;
   order: 1;
+}
+
+html .calculator-picker::after {
+  display: none;
+}
+.calculator-picker-trigger {
+  max-width: 100%;
+  text-align: left;
+}
+.calculator-picker-trigger svg {
+  flex: none;
+}
+.calculator-picker-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(75dvh, 700px);
+}
+.calculator-picker-panel .search-box {
+  flex: none;
+}
+.calculator-picker-options {
+  display: grid;
+  min-height: 0;
+  gap: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 3px;
+}
+.calculator-picker-options h3 {
+  margin: var(--space-2) 0 var(--space-1);
+}
+.calculator-picker-options a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+}
+.calculator-picker-options a:hover,
+.calculator-picker-options a[aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .modal-backdrop:has(.calculator-picker-panel) {
+    align-items: end;
+    padding: 0;
+  }
+  html .calculator-picker-panel {
+    align-self: end;
+    width: 100%;
+    max-height: 80dvh;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+}
+
+.check-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.check-summary.pass {
+  color: var(--ok);
+}
+.check-summary.fail {
+  color: var(--danger);
+}
+.check-summary > svg:last-child {
+  margin-left: auto;
+  flex: none;
+}
+.check-list-details:not([hidden]) {
+  display: grid;
+  gap: var(--space-2);
 }
