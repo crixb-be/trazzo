@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Waves } from "lucide-react";
+import { Waves } from "@/components/ui/icons";
 import { Card, NumberField, Select } from "@/components/ui";
 import { residentialDemand, officeDemand, type ClimateCharacter } from "@/lib/calculators/water";
 import { CalculatorResult } from "./CalculatorResult";

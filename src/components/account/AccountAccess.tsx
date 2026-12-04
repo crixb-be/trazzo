@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Cloud, HardDrive, KeyRound, LogOut, Mail, RefreshCw } from "lucide-react";
+import { ArrowRight, Cloud, HardDrive, KeyRound, LogOut, Mail, RefreshCw } from "@/components/ui/icons";
 import { useEffect, useState, type FormEvent } from "react";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { useWorkspace } from "@/components/layout/WorkspaceProvider";

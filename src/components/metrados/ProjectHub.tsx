@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, FileText, NotebookPen, Trash2 } from "lucide-react";
+import { Calculator, FileText, NotebookPen, Trash2 } from "@/components/ui/icons";
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { formatPen } from "@/lib/calculators/fees";

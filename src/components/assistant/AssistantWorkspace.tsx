@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, Square } from "lucide-react";
+import { Send, Square } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { DefaultChatTransport, safeValidateUIMessages } from "ai";
 import { useChat } from "@ai-sdk/react";

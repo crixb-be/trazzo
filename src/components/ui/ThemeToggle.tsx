@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "@/components/ui/icons";
 import { nextTheme, themeLabel } from "@/lib/ui/display";
 import { useDisplay } from "@/lib/ui/use-display";
 

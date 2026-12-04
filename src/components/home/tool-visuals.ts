@@ -8,8 +8,8 @@ import {
   Ruler,
   ShieldCheck,
   ShowerHead,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import { DISCIPLINE_FAMILY, familyOf, type Family } from "@/lib/ui/families";
 
 export const HOME_SHORTCUTS = [
@@ -45,11 +45,11 @@ export const HOME_SHORTCUTS = [
   href: string;
   title: string;
   detail: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   family: Family;
 }[];
 
-const DISCIPLINE_ICONS: Record<string, LucideIcon> = {
+const DISCIPLINE_ICONS: Record<string, AppIcon> = {
   Accesibilidad: Accessibility,
   Circulación: Footprints,
   Seguridad: ShieldCheck,
@@ -57,7 +57,7 @@ const DISCIPLINE_ICONS: Record<string, LucideIcon> = {
   Estacionamientos: Car,
 };
 
-export function disciplineVisual(name: string): { icon: LucideIcon; family: Family } {
+export function disciplineVisual(name: string): { icon: AppIcon; family: Family } {
   return {
     icon: DISCIPLINE_ICONS[name] ?? BookOpen,
     family: familyOf(DISCIPLINE_FAMILY, name),

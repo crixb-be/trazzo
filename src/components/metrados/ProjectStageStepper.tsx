@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import Link from "next/link";
 import { useProjectNotes, useProjectPhotos, useProjectQuotes } from "@/lib/offline/project-hub";
 import { useSiteLogs } from "@/lib/offline/site-logs";

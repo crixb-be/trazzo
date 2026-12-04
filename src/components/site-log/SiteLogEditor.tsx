@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2 } from "@/components/ui/icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Card, confirmDialog, toast } from "@/components/ui";
 import type { Project, SiteLog, SiteLogTopic, SiteVisitType } from "@/lib/offline/db";

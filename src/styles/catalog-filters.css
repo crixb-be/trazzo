@@ -236,9 +236,6 @@ html .normative-card .norm-card-top {
 .measure-favorite[aria-pressed="true"] {
   color: var(--accent);
 }
-.measure-favorite[aria-pressed="true"] svg {
-  fill: currentColor;
-}
 .measure-card .measure-note {
   display: -webkit-box;
   overflow: hidden;

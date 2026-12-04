@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Compass, FolderOpen, Sparkles, Plus } from "lucide-react";
+import { ArrowUpRight, BookOpen, Compass, FolderOpen, Sparkles, Plus } from "@/components/ui/icons";
 import { disciplineVisual } from "./tool-visuals";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
@@ -197,7 +197,7 @@ export function HomeDashboard() {
       <section className="surface-card home-assistant" aria-labelledby="home-assistant-title">
         <div className="home-assistant-heading">
           <span className="tile-icon">
-            <Sparkles size={22} aria-hidden="true" />
+            <Sparkles size={22} weight="duotone" aria-hidden="true" />
           </span>
           <div>
             <h2 id="home-assistant-title">Pregunta al Asistente RNE</h2>
@@ -252,7 +252,7 @@ export function HomeDashboard() {
                 data-family={family}
               >
                 <span className="discipline-icon" aria-hidden="true">
-                  <Icon size={16} />
+                  <Icon size={18} weight="duotone" />
                 </span>
                 <span className="discipline-copy">
                   <span className="discipline-name">{category.label}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Wifi, WifiOff } from "lucide-react";
+import { Wifi, WifiOff } from "@/components/ui/icons";
 import { useSyncStatus } from "@/lib/offline/hooks";
 
 export interface OfflineBadgeProps {

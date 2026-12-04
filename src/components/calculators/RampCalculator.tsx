@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoveUpRight } from "lucide-react";
+import { MoveUpRight } from "@/components/ui/icons";
 import { Card, NumberField } from "@/components/ui";
 import { DiagramFor } from "@/components/svg-diagrams";
 import { computeRamp } from "@/lib/calculators/ramps";

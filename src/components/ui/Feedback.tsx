@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, X } from "@/components/ui/icons";
 import { useSyncExternalStore } from "react";
 import { Modal } from "./Modal";
 import { subscribeWorkspace } from "@/lib/offline/workspace";

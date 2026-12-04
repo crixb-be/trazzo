@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Search, Star } from "lucide-react";
+import { Lock, Search, Star } from "@/components/ui/icons";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Card, Chip, EmptyState, Input, LoadingState, PaywallModal } from "@/components/ui";
@@ -194,7 +194,7 @@ export function NormativaCatalog() {
                     }
                     onClick={() => void toggleFavorite(card.slug)}
                   >
-                    <Star size={16} aria-hidden="true" />
+                    <Star size={16} weight={favorite ? "fill" : "regular"} aria-hidden="true" />
                   </button>
                 </div>
                 <div className="norm-card-body">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "lucide-react";
+import { Calculator, ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, NumberField, PaywallModal } from "@/components/ui";

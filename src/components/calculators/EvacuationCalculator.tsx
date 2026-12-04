@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock } from "@/components/ui/icons";
 import { Button, Card, PaywallModal } from "@/components/ui";
 import { useState } from "react";
 import { computeEvacuationWidth } from "@/lib/calculators/evacuation";

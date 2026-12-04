@@ -3,7 +3,7 @@
 import { workspaceStorageKey } from "@/lib/offline/workspace-storage";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowUpRight, Briefcase, ClipboardList, IdCard, Network } from "lucide-react";
+import { ArrowUpRight, Briefcase, ClipboardList, IdCard, Network } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
@@ -86,7 +86,7 @@ export function StudioWorkspace() {
             data-family={family}
           >
             <span className="tile-icon" aria-hidden="true">
-              <Icon size={20} />
+              <Icon size={20} weight="duotone" />
             </span>
             <div>
               <h2>{title}</h2>
@@ -102,7 +102,7 @@ export function StudioWorkspace() {
         >
           <div className="studio-card-heading" data-family="salvia">
             <span className="tile-icon" aria-hidden="true">
-              <ClipboardList size={20} />
+              <ClipboardList size={20} weight="duotone" />
             </span>
             <h2 id="studio-checklist-title">Checklist de Expediente RNE</h2>
           </div>
@@ -159,7 +159,7 @@ export function StudioWorkspace() {
         >
           <div className="studio-card-heading" data-family="arena">
             <span className="tile-icon" aria-hidden="true">
-              <IdCard size={20} />
+              <IdCard size={20} weight="duotone" />
             </span>
             <h2 id="studio-identity-title">Identidad y Tarifario del Estudio</h2>
           </div>

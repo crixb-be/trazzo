@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { Button, Card } from "@/components/ui";
 import { ONBOARDING_KEY, parseOnboarding } from "@/lib/onboarding/onboarding";
 

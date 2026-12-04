@@ -10,7 +10,7 @@ import {
   Images,
   RotateCcw,
   Trash2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Badge, BillingToggle, Button, Card, DisplaySettings, Input, toast } from "@/components/ui";

@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderPlus } from "lucide-react";
+import { FolderPlus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { useProjects } from "@/lib/offline/hooks";

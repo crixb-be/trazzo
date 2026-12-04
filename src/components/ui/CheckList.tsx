@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, ChevronDown, Info, XCircle } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Info, XCircle } from "@/components/ui/icons";
 import type { CalcCheck } from "@/lib/calculators/types";
 import { formatMeterValue } from "@/lib/ui/format";
 

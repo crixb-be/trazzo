@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "@/components/ui/icons";
 import { useState } from "react";
 import { Card, Input, NumberField, Select } from "@/components/ui";
 import {

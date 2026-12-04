@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, NotebookPen, Plus } from "lucide-react";
+import { Mic, NotebookPen, Plus } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";

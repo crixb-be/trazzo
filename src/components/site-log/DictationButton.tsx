@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic } from "lucide-react";
+import { Mic } from "@/components/ui/icons";
 import { useEffect, useId, useRef } from "react";
 import { toast } from "@/components/ui/Feedback";
 import { dictationErrorMessage } from "@/lib/speech/dictation-errors";

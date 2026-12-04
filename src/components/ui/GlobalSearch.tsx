@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search } from "@/components/ui/icons";
 import { handleSearchShortcut } from "@/lib/ui/search-shortcut";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";

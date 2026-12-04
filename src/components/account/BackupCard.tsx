@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Upload } from "lucide-react";
+import { Download, Upload } from "@/components/ui/icons";
 import { useRef, useState } from "react";
 import { Button, Card, confirmDialog, toast } from "@/components/ui";
 import {

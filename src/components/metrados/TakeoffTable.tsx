@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Edit3, Plus, Save, Trash2, X } from "lucide-react";
+import { Edit3, Plus, Save, Trash2, X } from "@/components/ui/icons";
 import { Button, Card, Input, LoadingState, NumberField } from "@/components/ui";
 import type { Material } from "@/data/seed-rne";
 import type { Takeoff } from "@/lib/offline/db";

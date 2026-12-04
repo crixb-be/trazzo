@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Square } from "lucide-react";
+import { LoaderCircle, Square } from "@/components/ui/icons";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
@@ -200,7 +200,7 @@ export function VoiceRecorderPanel({
                 />
               </svg>
               <span className="site-log-voice-stop-core">
-                <Square size={17} fill="currentColor" aria-hidden="true" />
+                <Square size={17} weight="fill" aria-hidden="true" />
               </span>
             </button>
           </div>

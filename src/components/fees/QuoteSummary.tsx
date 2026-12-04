@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Eye, Save } from "lucide-react";
+import { Eye, Save } from "@/components/ui/icons";
 import { Button, Card } from "@/components/ui";
 import {
   formatPen,

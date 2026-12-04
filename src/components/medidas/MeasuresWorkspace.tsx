@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderPlus, Search, Star } from "lucide-react";
+import { FolderPlus, Search, Star } from "@/components/ui/icons";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Chip } from "@/components/ui/Chip";
@@ -132,7 +132,7 @@ export function MeasuresWorkspace() {
                     }
                     onClick={() => void toggleFavorite(measureFavoriteKey(m.id))}
                   >
-                    <Star size={16} aria-hidden="true" />
+                    <Star size={16} weight={favorite ? "fill" : "regular"} aria-hidden="true" />
                   </button>
                   <ShareResult
                     sheet={measureResultSheet(m)}

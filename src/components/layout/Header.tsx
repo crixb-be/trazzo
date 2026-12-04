@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderOpen, Sparkles, UserRound, X } from "lucide-react";
+import { FolderOpen, Sparkles, UserRound, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { handleSearchShortcut } from "@/lib/ui/search-shortcut";

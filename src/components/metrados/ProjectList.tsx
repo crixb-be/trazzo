@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Edit3, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { Check, Edit3, FolderOpen, Plus, Trash2 } from "@/components/ui/icons";
 import { Button, Input, Select } from "@/components/ui";
 import { ShareMenu } from "@/components/ui/ShareMenu";
 import { Modal } from "@/components/ui/Modal";

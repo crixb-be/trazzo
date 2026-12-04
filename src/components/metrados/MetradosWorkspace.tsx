@@ -1,7 +1,7 @@
 "use client";
 
 import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
-import { Download, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Download, FileText, Plus, RefreshCw, Trash2 } from "@/components/ui/icons";
 import type { jsPDF } from "jspdf";
 
 import Link from "next/link";

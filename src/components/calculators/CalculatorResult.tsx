@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useContext, useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Copy } from "lucide-react";
+import { BookOpen, Check, Copy } from "@/components/ui/icons";
 import { Button, CheckList, Card, toast } from "@/components/ui";
 import { SaveToProject } from "@/components/ui/SaveToProject";
 import { ShareResult } from "@/components/ui/ShareResult";

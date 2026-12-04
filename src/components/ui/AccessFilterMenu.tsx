@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ListFilter } from "lucide-react";
+import { Check, ChevronDown, ListFilter } from "@/components/ui/icons";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ACCESS_FILTER_OPTIONS,
