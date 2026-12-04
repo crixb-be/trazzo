@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Compass, FolderOpen, Sparkles, Plus } from "@/components/ui/icons";
-import { disciplineVisual } from "./tool-visuals";
+import { ProjectStageStepper } from "@/components/metrados/ProjectStageStepper";
+import { disciplineVisual, HOME_SHORTCUTS } from "./tool-visuals";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { GlobalSearch, Badge } from "@/components/ui";
@@ -53,23 +54,27 @@ export function HomeDashboard() {
     [projects],
   );
   const activeProjects = useMemo(() => allActive.slice(0, 3), [allActive]);
-  const totals = useLiveQuery(async () => {
+  const takeoffStats = useLiveQuery(async () => {
     const ids = activeProjects.map(({ id }) => id);
     const totals = new Map<string, number>();
-    if (!db || !ids.length) return totals;
+    const counts = new Map<string, number>();
+    if (!db || !ids.length) return { totals, counts };
     const takeoffs = await db.takeoffs.where("projectId").anyOf(ids).toArray();
     for (const { projectId, subtotalPen } of takeoffs) {
       totals.set(projectId, (totals.get(projectId) ?? 0) + subtotalPen);
+      counts.set(projectId, (counts.get(projectId) ?? 0) + 1);
     }
-    return totals;
+    return { totals, counts };
   }, [activeProjects]);
+  const [focusProject, ...otherProjects] = activeProjects;
   const nothingYet =
     projects !== undefined && activeProjects.length === 0 && recentCards.length === 0;
 
   return (
-    <div className="home-dashboard">
-      <section className="home-hero" aria-labelledby="home-title">
+    <div className="home-dashboard home-layout">
+      <section className="home-command" aria-labelledby="home-title">
         <div className="home-hero-copy">
+          <p className="home-command-kicker">Del estudio a la obra</p>
           <h1 className="page-title" id="home-title">
             Herramientas de obra
           </h1>
@@ -98,6 +103,21 @@ export function HomeDashboard() {
         </div>
       </section>
 
+      <nav className="home-bento" aria-label="Accesos directos">
+        {HOME_SHORTCUTS.map(({ href, title, detail, icon: Icon, family }) => (
+          <Link className="bento-tile" href={href} key={href} data-family={family}>
+            <span className="bento-icon" aria-hidden="true">
+              <Icon size={22} weight="duotone" />
+            </span>
+            <span className="bento-copy">
+              <strong>{title}</strong>
+              <small>{detail}</small>
+            </span>
+            <ArrowUpRight className="bento-arrow" size={16} aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
+
       {nothingYet ? (
         <section className="dashboard-section home-start-strip" aria-labelledby="home-start-title">
           <span className="home-start-icon" aria-hidden="true">
@@ -119,20 +139,40 @@ export function HomeDashboard() {
           </div>
         </section>
       ) : (
-        <div className="dashboard-columns">
-          <section className="dashboard-section dashboard-panel">
+        <>
+          <section className="dashboard-section dashboard-panel home-focus">
             <div className="section-heading">
               <div>
-                <div className="eyebrow">Proyectos activos</div>
-                <h2>Tu trabajo local</h2>
+                <div className="eyebrow">Proyecto en curso</div>
+                {focusProject ? (
+                  <h2>
+                    <Link href={`/metrados?project=${focusProject.id}`}>{focusProject.name}</Link>
+                  </h2>
+                ) : (
+                  <h2>Tu trabajo local</h2>
+                )}
+                {focusProject && (
+                  <small className="muted">
+                    {focusProject.location || "Sin ubicación"} ·{" "}
+                    {projectTypologyLabel(focusProject.typology) || "Sin tipología"}
+                  </small>
+                )}
               </div>
-              <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
-                <ArrowUpRight size={17} />
-              </Link>
+              {focusProject ? (
+                <span className="home-focus-total mono">
+                  {takeoffStats
+                    ? "S/ " + (takeoffStats.totals.get(focusProject.id) ?? 0).toFixed(2)
+                    : "…"}
+                </span>
+              ) : (
+                <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
+                  <ArrowUpRight size={17} />
+                </Link>
+              )}
             </div>
             {projects === undefined ? (
               <LoadingState label="Cargando proyectos…" />
-            ) : activeProjects.length === 0 ? (
+            ) : !focusProject ? (
               <div className="panel-empty panel-empty-action">
                 <span className="muted small">
                   Aún no hay proyectos. Se guardan primero en este dispositivo.
@@ -142,56 +182,61 @@ export function HomeDashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="project-list">
-                {activeProjects.map((project) => (
-                  <Link
-                    href={`/metrados?project=${project.id}`}
-                    key={project.id}
-                    className="project-row"
-                  >
-                    <FolderOpen size={18} className="text-accent" aria-hidden="true" />
-                    <span>
-                      <strong>{project.name}</strong>
-                      <small>
-                        {project.location || "Sin ubicación"} ·{" "}
-                        {projectTypologyLabel(project.typology) || "Sin tipología"}
-                      </small>
-                    </span>
-                    <span className="mono">
-                      {totals ? "S/ " + (totals.get(project.id) ?? 0).toFixed(2) : "…"}
-                    </span>
+              <>
+                <ProjectStageStepper
+                  compact
+                  projectId={focusProject.id}
+                  takeoffsCount={takeoffStats?.counts.get(focusProject.id) ?? 0}
+                />
+                <div className="home-focus-others">
+                  {otherProjects.map((project) => (
+                    <Link
+                      href={`/metrados?project=${project.id}`}
+                      key={project.id}
+                      className="project-chip"
+                    >
+                      <FolderOpen size={15} aria-hidden="true" />
+                      <span>{project.name}</span>
+                    </Link>
+                  ))}
+                  <Link className="source-link" href="/metrados">
+                    {allActive.length > 1
+                      ? "Ver los " + allActive.length + " proyectos"
+                      : "Ver proyectos"}
                   </Link>
-                ))}
-              </div>
+                </div>
+              </>
             )}
           </section>
 
           {recentCards.length > 0 && (
-            <section className="dashboard-section dashboard-panel">
+            <section className="dashboard-section home-recent">
               <div className="section-heading">
                 <div>
                   <div className="eyebrow">Fichas recientes</div>
                   <h2>Para revisar hoy</h2>
                 </div>
-                <Link className="icon-btn" href="/normativa" aria-label="Abrir normativa">
-                  <BookOpen size={17} aria-hidden="true" />
+                <Link className="source-link" href="/normativa">
+                  Ver normativa
                 </Link>
               </div>
-              <div className="featured-list">
+              <ul className="recent-rail" role="list">
                 {recentCards.map((card) => (
-                  <Link href={"/normativa/" + card.slug} key={card.slug} className="featured-row">
-                    <span className="mono norm-code">{card.norm_code}</span>
-                    <span>
+                  <li key={card.slug}>
+                    <Link href={"/normativa/" + card.slug} className="recent-card">
+                      <span className="recent-card-top">
+                        <span className="mono norm-code">{card.norm_code}</span>
+                        {card.is_pro && <Badge variant="pro">PRO</Badge>}
+                      </span>
                       <strong>{card.title}</strong>
                       <small>{card.article}</small>
-                    </span>
-                    {card.is_pro && <Badge variant="pro">PRO</Badge>}
-                  </Link>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
           )}
-        </div>
+        </>
       )}
 
       <section className="surface-card home-assistant" aria-labelledby="home-assistant-title">

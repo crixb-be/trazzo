@@ -4,8 +4,9 @@
  * TRAZZO se viste como un plano técnico, no como una app de tarjetas blandas:
  *   - Color: azul cobalto (tinta de plano) sobre grafito frío / papel azulado.
  *     Nada de dorados, ocres ni beiges.
- *   - Forma: esquinas técnicas (4–12 px), bordes finos de 1 px en lugar de
- *     sombras difusas; los controles son rectángulos, no píldoras.
+ *   - Forma: se conservan las curvas amables de TRAZZO (tarjetas de 18–20 px,
+ *     botones y chips en píldora); las superficies llevan filo de 1 px en lugar
+ *     de sombras difusas.
  *   - Letra: títulos en Space Grotesk; etiquetas como cotas (línea + mono).
  *   - Navegación móvil: barra acoplada al borde, con marca de cota sobre el
  *     ítem activo e icono relleno; sin burbuja flotante.
@@ -16,15 +17,6 @@
 /* ------------------------------------------------------------------ tokens */
 html {
   --font-display: var(--font-grotesk), "Space Grotesk", var(--font-sans);
-
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-panel: 12px;
-  /* Lo que antes era píldora ahora es un rectángulo de esquina suave. */
-  --radius-pill: 8px;
 
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -163,32 +155,20 @@ html .search-results {
 /* Segundo nivel dentro de una hoja: fondo tonal frío con filo izquierdo de cota. */
 html :is(.project-row, .featured-row) {
   border-left: 2px solid var(--accent-line);
-  border-radius: var(--radius-md);
 }
 
 /* ---------------------------------------------------------------- controls */
 html .btn {
-  border-radius: var(--radius-lg);
   font-weight: 600;
 }
 html .btn-primary {
   background: var(--accent);
   color: var(--on-accent);
 }
-html .icon-btn {
-  border-radius: var(--radius-lg);
-}
-html .account-avatar {
-  border-radius: var(--radius-lg);
-}
-html .account-avatar img {
-  border-radius: inherit;
-}
 
-/* Campos y buscador: rectángulo con filo, foco en cobalto. */
+/* Buscador: píldora con filo, foco en cobalto. */
 html .search-box {
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: none;
 }
@@ -200,14 +180,10 @@ html .search-box:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
-html :is(.input, .select, textarea) {
-  border-radius: var(--radius-md);
-}
 
-/* Chips: etiquetas rectas con filo; el activo es sólido, no un tinte. */
+/* Chips: píldoras con filo; el activo es sólido, no un tinte. */
 html :is(.chip, .quick-chip) {
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   background: var(--surface);
 }
 html :is(.chip.active, .quick-chip[aria-pressed="true"]) {
@@ -217,44 +193,25 @@ html :is(.chip.active, .quick-chip[aria-pressed="true"]) {
 }
 html :is(.segmented, .relation-radio-group, .tax-toggle) {
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   background: var(--surface-2);
 }
-html .segmented :is(button, a) {
-  border-radius: var(--radius-md);
-}
 
-/* Badges: sello rectangular. */
+/* Badges: etiqueta técnica en mono. */
 html .badge {
-  border-radius: var(--radius-sm);
   font-family: var(--font-numeric);
   letter-spacing: 0.02em;
 }
 html .badge-por-verificar::before {
-  border-radius: 1px;
   background: var(--signal);
-}
-
-/* Iconos de tile: cuadrado técnico con el icono a dos tonos. */
-html :is(.tile-icon, .discipline-icon, .status-card-icon, .home-start-icon) {
-  border-radius: var(--radius-lg);
 }
 
 /* --------------------------------------------------------------- header */
 html .header-project {
   border-color: var(--accent-line);
-  border-radius: var(--radius-md);
   font-family: var(--font-numeric);
-}
-html .header-project a,
-html .header-project button {
-  border-radius: var(--radius-md);
 }
 
 /* --------------------------------------------------------------- sidebar */
-html .sidebar nav a {
-  border-radius: var(--radius-md);
-}
 html .sidebar nav a.active {
   background: var(--accent-soft);
   color: var(--accent);
@@ -266,7 +223,6 @@ html .home-hero .page-title {
   font-weight: 700;
 }
 html .global-search-inline .search-box {
-  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 /* «Empieza aquí» lleva el cobalto de la marca, con retícula de plano. */
@@ -293,7 +249,8 @@ html .home-start-icon {
       calc(env(safe-area-inset-left) + 4px);
     border: 0;
     border-top: 1px solid var(--border);
-    border-radius: 0;
+    /* Acoplada abajo, pero con las curvas de la marca arriba. */
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
     background: var(--nav-glass);
     box-shadow: none;
   }

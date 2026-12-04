@@ -18,14 +18,14 @@ export function projectStages(input: ProjectStageInput) {
   const stages = [
     {
       id: "site",
-      label: "Sitio y Cabida",
+      label: "Terreno",
       done: input.notes.some(isCabida) || input.photosCount > 0,
       href: "/calculadoras?tab=cabida",
       hint: "Guarda una cabida o agrega fotos del sitio.",
     },
     {
       id: "design",
-      label: "Diseño y Matriz",
+      label: "Anteproyecto",
       done: input.notes.some(isDesignCalculation),
       href: "/matriz",
       secondaryHref: "/calculadoras",
@@ -34,7 +34,7 @@ export function projectStages(input: ProjectStageInput) {
     },
     {
       id: "cost",
-      label: "Costos y Metrados",
+      label: "Presupuesto",
       done: input.takeoffsCount > 0 || input.quotesCount > 0,
       href: input.projectId
         ? "?project=" + encodeURIComponent(input.projectId) + "&tab=metrados#partidas"
@@ -45,7 +45,7 @@ export function projectStages(input: ProjectStageInput) {
     },
     {
       id: "work",
-      label: "Obra y Bitácora",
+      label: "Ejecución",
       done: input.siteLogsCount > 0,
       href: input.projectId
         ? "/bitacora?project=" + encodeURIComponent(input.projectId)

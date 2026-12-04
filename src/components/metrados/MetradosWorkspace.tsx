@@ -418,17 +418,13 @@ export function MetradosWorkspace() {
             />
           ) : (
             <>
-              <div className="project-header-card">
-                <div>
+              <div className="project-header-card project-title-block">
+                <div className="title-block-main">
                   <div className="eyebrow">
                     {projectTypologyLabel(activeProject.typology) || "Proyecto"} ·{" "}
                     {projectStatusLabel(activeProject.status)}
                   </div>
                   <h1 id="active-project-heading">{activeProject.name}</h1>
-                  <p className="muted small">
-                    {activeProject.location || "Sin ubicación"} ·{" "}
-                    {activeProject.client || "Sin cliente"}
-                  </p>
                   <div className="header-buttons">
                     <Button
                       size="sm"
@@ -447,29 +443,39 @@ export function MetradosWorkspace() {
                     </Button>
                   </div>
                 </div>
-                <div className="project-total">
-                  <span className="muted small">TOTAL REFERENCIAL</span>
-                  <strong className="mono">S/ {totals.grandTotal.toFixed(2)}</strong>
-                  <div className="header-buttons">
-                    <Button
-                      size="sm"
-                      disabled={!takeoffs.length}
-                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
-                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
-                      onClick={() => void exportCsv()}
-                    >
-                      <Download size={14} /> CSV
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!takeoffs.length}
-                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
-                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
-                      onClick={() => void exportPdf()}
-                    >
-                      <FileText size={14} /> PDF
-                    </Button>
+                <dl className="title-block-grid">
+                  <div>
+                    <dt>Cliente</dt>
+                    <dd>{activeProject.client || "Sin cliente"}</dd>
                   </div>
+                  <div>
+                    <dt>Ubicación</dt>
+                    <dd>{activeProject.location || "Sin ubicación"}</dd>
+                  </div>
+                  <div className="title-block-total">
+                    <dt>Total referencial</dt>
+                    <dd className="mono">S/ {totals.grandTotal.toFixed(2)}</dd>
+                  </div>
+                </dl>
+                <div className="title-block-actions">
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={() => void exportCsv()}
+                  >
+                    <Download size={14} /> CSV
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={() => void exportPdf()}
+                  >
+                    <FileText size={14} /> PDF
+                  </Button>
                   {!takeoffs.length && (
                     <small className="muted" id="project-export-hint">
                       Agrega partidas para exportar
