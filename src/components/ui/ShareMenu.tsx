@@ -4,16 +4,26 @@ import { ChevronDown, MoreHorizontal } from "@/components/ui/icons";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-type MenuItem = { label: string; icon?: ReactNode; onSelect: () => void; disabled?: boolean };
+type MenuItem = {
+  label: string;
+  icon?: ReactNode;
+  onSelect: () => void;
+  disabled?: boolean;
+  current?: boolean;
+};
 
 export function ShareMenu({
   label = "Compartir",
   items,
   variant,
+  triggerIcon,
+  ariaLabel,
 }: {
   label?: string;
   items: MenuItem[];
   variant?: "icon";
+  triggerIcon?: ReactNode;
+  ariaLabel?: string;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -76,7 +86,7 @@ export function ShareMenu({
         className={
           variant === "icon" ? "icon-btn share-menu-icon" : "btn btn-sm share-menu-trigger"
         }
-        aria-label={variant === "icon" ? label : undefined}
+        aria-label={ariaLabel ?? (variant === "icon" ? label : undefined)}
         title={variant === "icon" ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -97,7 +107,7 @@ export function ShareMenu({
           <MoreHorizontal size={17} aria-hidden="true" />
         ) : (
           <>
-            {label} <ChevronDown size={14} aria-hidden="true" />
+            {triggerIcon} {label} {!triggerIcon && <ChevronDown size={14} aria-hidden="true" />}
           </>
         )}
       </button>
@@ -151,6 +161,7 @@ export function ShareMenu({
                 role="menuitem"
                 tabIndex={-1}
                 aria-disabled={item.disabled || undefined}
+                aria-current={item.current || undefined}
                 onClick={() => {
                   if (item.disabled) return;
                   close();

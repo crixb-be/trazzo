@@ -2,8 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, type FeeQuote, type Project, type Takeoff } from "./db";
+import {
+  db,
+  type Client,
+  type FeeQuote,
+  type Project,
+  type ProjectBudget,
+  type ProjectChecklist,
+  type Takeoff,
+} from "./db";
 import { getStudioProfile } from "./profile";
+import { listDocuments } from "./documents";
 import type { StudioProfile } from "./db";
 import {
   getInitialSyncActivity,
@@ -39,6 +48,46 @@ export function useTakeoffs(projectId: string): Takeoff[] {
       [],
     ) ?? []
   );
+}
+
+export function useProjectBudget(projectId: string): ProjectBudget | null | undefined {
+  const budget = useLiveQuery(
+    async () => (projectId && db ? ((await db.budgets.get({ projectId })) ?? null) : null),
+    [projectId],
+  );
+  return budget && budget.projectId !== projectId ? undefined : budget;
+}
+
+export function useProjectChecklist(projectId: string): ProjectChecklist | null | undefined {
+  return useLiveQuery(
+    async () => (db ? ((await db.checklists.get({ projectId })) ?? null) : null),
+    [projectId],
+  );
+}
+
+export function useProjectDocumentCount(projectId: string) {
+  return useLiveQuery(
+    async () =>
+      db
+        ? db.documents
+            .where("projectId")
+            .equals(projectId)
+            .and((row) => row.scope === "project")
+            .count()
+        : 0,
+    [projectId],
+  );
+}
+
+export function useProjectDocuments(projectId?: string, enabled = true) {
+  return useLiveQuery(async () => {
+    if (!enabled) return { rows: [], unavailable: false };
+    try {
+      return { rows: await listDocuments({ scope: "project", projectId }), unavailable: false };
+    } catch {
+      return { rows: [], unavailable: true };
+    }
+  }, [projectId, enabled]);
 }
 
 export function useSyncStatus(): SyncStatus {
@@ -81,6 +130,12 @@ export function useSeeded(): boolean {
   return useCards().length > 0;
 }
 
+export function useClients(): Client[] | undefined {
+  return useLiveQuery(async () =>
+    db ? (await db.clients.toArray()).sort((a, b) => a.name.localeCompare(b.name, "es-PE")) : [],
+  );
+}
+
 export function useFeeQuotes(): FeeQuote[] {
   return (
     useLiveQuery(
@@ -89,6 +144,17 @@ export function useFeeQuotes(): FeeQuote[] {
       [],
     ) ?? []
   );
+}
+
+export function useLibraryDocuments(normCode?: string, enabled = true) {
+  return useLiveQuery(async () => {
+    if (!enabled) return { rows: [], unavailable: false };
+    try {
+      return { rows: await listDocuments({ scope: "library", normCode }), unavailable: false };
+    } catch {
+      return { rows: [], unavailable: true };
+    }
+  }, [normCode, enabled]);
 }
 
 export function useStudioProfile(): StudioProfile {

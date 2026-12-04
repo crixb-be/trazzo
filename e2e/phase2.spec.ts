@@ -28,7 +28,9 @@ test("medidas filtra y las nuevas calculadoras responden", async ({ page }) => {
 
 test("materiales envía cantidades con merma una sola vez a un proyecto", async ({ page }) => {
   await createProject(page, "Prueba materiales");
-  await expect(page.getByRole("button", { name: "Prueba materiales", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Prueba materiales", exact: true, level: 1 }),
+  ).toBeVisible();
   await page.goto("/calculadoras?tab=materiales");
   await page
     .getByRole("combobox", { name: /^Proyecto de destino/ })

@@ -4,6 +4,7 @@ import {
   createDefaultFeeInput,
   defaultDeliverables,
   defaultSchedule,
+  defaultTaxForRuc,
   DEFAULT_FEE_RATES,
   formatPen,
   formatQuoteCode,
@@ -12,6 +13,15 @@ import {
 } from "./fees";
 
 describe("fee engine", () => {
+  it.each([
+    ["20123456789", "igv"],
+    [" 20123456789 ", "igv"],
+    ["10123456789", "rxh"],
+    ["", "rxh"],
+  ])("defaults the tax for studio RUC %j to %s", (ruc, tax) => {
+    expect(defaultTaxForRuc(ruc)).toBe(tax);
+  });
+
   it("calculates every enabled line with the default rates", () => {
     const input = createDefaultFeeInput();
     input.scope.renders = { enabled: true, count: 2, virtualTour: true };

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createProject } from "./helpers";
 
 test("Estudio abre desde la barra móvil y conserva las marcas del expediente", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -22,19 +23,43 @@ test("Estudio abre desde la barra móvil y conserva las marcas del expediente", 
   for (const title of [
     "Matriz de Relaciones Ponderadas",
     "Honorarios y Propuestas",
-    "Checklist de Expediente RNE",
     "Identidad y Tarifario del Estudio",
   ]) {
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   }
 
+  await expect(page.getByRole("link", { name: "Ir a Proyectos" })).toHaveAttribute(
+    "href",
+    "/metrados",
+  );
+  await createProject(page, "Expediente de obra");
+  await studio.click();
+  await expect(page.getByLabel("Proyecto", { exact: true })).toHaveValue(/.+/);
+  await expect(page.getByRole("heading", { name: "Checklist del expediente" })).toBeVisible();
+
   const item = page.getByRole("checkbox", { name: /Planos de ubicación y localización/ });
-  await item.check();
+  await item.click();
+  await expect(item).toBeChecked();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
   await page.reload();
   await expect(item).toBeChecked();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
+
+  await nav.getByRole("link", { name: "Proyectos" }).click();
+  await page
+    .getByRole("navigation", { name: "Secciones del proyecto" })
+    .getByRole("link", { name: "Expediente", exact: true })
+    .click();
+  await expect(page).toHaveURL(/[?&]tab=expediente/);
+  await expect(item).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Documentos del proyecto" })).toBeVisible();
+  await studio.click();
+
   await page.getByRole("button", { name: "Reiniciar" }).click();
+  await page
+    .getByRole("dialog", { name: "Reiniciar checklist" })
+    .getByRole("button", { name: "Reiniciar" })
+    .click();
   await expect(item).not.toBeChecked();
   await page.reload();
   await expect(item).not.toBeChecked();

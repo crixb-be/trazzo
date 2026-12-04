@@ -13,6 +13,10 @@ export type LicenseModality = "A" | "B" | "C" | "D";
 export type SupervisionMode = "visits" | "percent";
 export type TaxMode = "igv" | "rxh";
 
+export function defaultTaxForRuc(ruc: string): TaxMode {
+  return ruc.trim().startsWith("20") ? "igv" : "rxh";
+}
+
 export interface FeeRates {
   designPerM2: Record<FeeTypology, number>;
   floorFactorPerExtraFloor: number;

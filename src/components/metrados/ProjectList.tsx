@@ -5,6 +5,7 @@ import { Check, Edit3, FolderOpen, Plus, Trash2 } from "@/components/ui/icons";
 import { Button, Input, Select } from "@/components/ui";
 import { ShareMenu } from "@/components/ui/ShareMenu";
 import { Modal } from "@/components/ui/Modal";
+import { ClientPicker } from "@/components/ui/ClientPicker";
 import { toast } from "@/components/ui/Feedback";
 import type { Project, ProjectStatus } from "@/lib/offline/db";
 import { PROJECT_STATUSES, PROJECT_TYPOLOGIES } from "@/lib/projects/labels";
@@ -30,10 +31,13 @@ export function ProjectList({
     <aside className="project-sidebar">
       <div className="project-selector">
         <ShareMenu
-          label={projects.find(({ id }) => id === selectedId)?.name ?? "Proyectos"}
+          label="Cambiar"
+          ariaLabel="Cambiar proyecto"
+          triggerIcon={<FolderOpen size={15} aria-hidden="true" />}
           items={[
             ...projects.map((project) => ({
               label: project.name,
+              current: project.id === selectedId,
               icon:
                 project.id === selectedId ? (
                   <Check size={16} aria-hidden="true" />
@@ -102,7 +106,10 @@ export function ProjectList({
   );
 }
 
-export type ProjectForm = Pick<Project, "name" | "location" | "typology" | "status" | "client">;
+export type ProjectForm = Pick<
+  Project,
+  "name" | "location" | "typology" | "status" | "client" | "clientId"
+>;
 
 export function ProjectDialog({
   project,
@@ -115,6 +122,7 @@ export function ProjectDialog({
 }) {
   const [name, setName] = useState(project?.name ?? "");
   const [client, setClient] = useState(project?.client ?? "");
+  const [clientId, setClientId] = useState(project?.clientId);
   const [location, setLocation] = useState(project?.location ?? "Lima, Perú");
   const [typology, setTypology] = useState(project?.typology ?? "vivienda");
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "activo");
@@ -128,7 +136,14 @@ export function ProjectDialog({
     if (!name.trim() || saving) return;
     setSaving(true);
     try {
-      await onSave({ name: name.trim(), client: client.trim(), location, typology, status });
+      await onSave({
+        name: name.trim(),
+        client: client.trim(),
+        clientId,
+        location,
+        typology,
+        status,
+      });
       onClose();
     } catch {
       toast("No se pudo guardar el proyecto en este dispositivo. Inténtalo de nuevo.", "error");
@@ -162,14 +177,20 @@ export function ProjectDialog({
             </span>
           )}
         </div>
-        <div className="field">
-          <label htmlFor="project-client">Cliente</label>
-          <Input
-            id="project-client"
-            value={client}
-            onChange={(event) => setClient(event.target.value)}
-          />
-        </div>
+        <ClientPicker
+          id="project-client"
+          saveDocument=""
+          value={client}
+          clientId={clientId}
+          onChange={(name) => {
+            setClient(name);
+            setClientId(undefined);
+          }}
+          onSelect={(selected) => {
+            setClient(selected.name);
+            setClientId(selected.id);
+          }}
+        />
         <div className="field">
           <label htmlFor="project-location">Ubicación</label>
           <Input

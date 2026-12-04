@@ -4,12 +4,14 @@ import {
   Calculator,
   Car,
   FolderOpen,
+  Network,
   Footprints,
   Ruler,
   ShieldCheck,
   ShowerHead,
   type AppIcon,
 } from "@/components/ui/icons";
+import type { UsageProfile } from "@/lib/ui/display";
 import { DISCIPLINE_FAMILY, familyOf, type Family } from "@/lib/ui/families";
 
 export const HOME_SHORTCUTS = [
@@ -48,6 +50,23 @@ export const HOME_SHORTCUTS = [
   icon: AppIcon;
   family: Family;
 }[];
+
+const STUDENT_SHORTCUTS = [
+  HOME_SHORTCUTS[2],
+  HOME_SHORTCUTS[0],
+  {
+    href: "/matriz",
+    title: "Matriz de relaciones",
+    detail: "Programa arquitectónico",
+    icon: Network,
+    family: "terracota",
+  },
+  HOME_SHORTCUTS[3],
+] as const;
+
+export function homeShortcuts(profile: UsageProfile) {
+  return profile === "estudiante" ? STUDENT_SHORTCUTS : HOME_SHORTCUTS;
+}
 
 const DISCIPLINE_ICONS: Record<string, AppIcon> = {
   Accesibilidad: Accessibility,

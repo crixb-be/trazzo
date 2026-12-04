@@ -2,10 +2,14 @@ import { PLANS, type Plan } from "@/lib/plans/plans";
 import {
   db,
   nextUpdatedAt,
+  SAMPLE_PROJECT_KEY,
+  type Client,
   type SiteLog,
   type FeeQuote,
   type Meta,
   type Project,
+  type ProjectBudget,
+  type ProjectChecklist,
   type ProjectLink,
   type ProjectNote,
   type ProjectPhoto,
@@ -13,8 +17,12 @@ import {
   type Takeoff,
   type TrazzoDB,
 } from "./db";
+import { projectBudgetSchema } from "@/lib/projects/budget-schema";
+import { projectChecklistSchema } from "@/lib/projects/checklist-schema";
 import { siteLogSchema } from "@/lib/projects/site-log";
 import { scheduleSync } from "./sync";
+import { clientSchema } from "./client-schema";
+import { DELETION_PREFIX } from "./sync-keys";
 
 /**
  * Backup of the user's own work in one JSON file. The RNE catalogue and the
@@ -24,7 +32,12 @@ export const BACKUP_FORMAT = "trazzo-backup";
 export const BACKUP_VERSION = 1;
 
 /** Device-only settings worth carrying to another phone. */
-const META_KEYS = ["relation-matrix", "professional:fullName", "professional:capNumber"];
+const META_KEYS = [
+  "relation-matrix",
+  "professional:fullName",
+  "professional:capNumber",
+  SAMPLE_PROJECT_KEY,
+];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -32,7 +45,10 @@ export interface BackupFile {
   exportedAt: string;
   projects: Project[];
   takeoffs: Takeoff[];
+  budgets: ProjectBudget[];
+  checklists: ProjectChecklist[];
   feeQuotes: FeeQuote[];
+  clients: Client[];
   projectNotes: ProjectNote[];
   projectLinks: ProjectLink[];
   projectPhotos: ProjectPhoto[];
@@ -92,6 +108,13 @@ export function parseBackup(text: string): ParsedBackup {
   }
   const projects = rowsWith(data.projects, ["id", "name"]);
   const takeoffs = rowsWith(data.takeoffs, ["id", "projectId"]);
+  const budgets = projectBudgetSchema
+    .array()
+    .safeParse(data.budgets === undefined ? [] : data.budgets);
+  const checklists = projectChecklistSchema
+    .array()
+    .safeParse(data.checklists === undefined ? [] : data.checklists);
+  const clients = clientSchema.array().safeParse(data.clients === undefined ? [] : data.clients);
   const feeQuotes = rowsWith(data.feeQuotes, ["id", "code"]);
   const projectOptions = rowsWith(data.projectOptions, ["projectId"]);
   const projectNotes = rowsWith(data.projectNotes, ["id", "projectId", "title"]);
@@ -106,7 +129,10 @@ export function parseBackup(text: string): ParsedBackup {
   if (
     !projects ||
     !takeoffs ||
+    !budgets.success ||
+    !checklists.success ||
     !feeQuotes ||
+    !clients.success ||
     !projectOptions ||
     !projectNotes ||
     !projectLinks ||
@@ -140,7 +166,10 @@ export function parseBackup(text: string): ParsedBackup {
         };
       }),
       takeoffs: takeoffs as unknown as Takeoff[],
+      budgets: budgets.data,
+      checklists: checklists.data,
       feeQuotes: feeQuotes as unknown as FeeQuote[],
+      clients: clients.data,
       projectNotes: projectNotes as unknown as ProjectNote[],
       projectLinks: projectLinks as unknown as ProjectLink[],
       projectPhotos: (projectPhotos as unknown as ProjectPhoto[]).filter((photo) =>
@@ -158,7 +187,10 @@ export function describeBackup(backup: BackupFile): string {
   const parts = [
     backup.projects.length + " proyecto(s)",
     backup.takeoffs.length + " partida(s)",
+    backup.budgets.length + " presupuesto(s)",
+    backup.checklists.length + " checklist(s) de expediente",
     backup.feeQuotes.length + " cotización(es)",
+    backup.clients.length + " cliente(s)",
     backup.projectNotes.length + " cálculo(s) guardado(s)",
     backup.projectPhotos.length + " foto(s)",
     backup.siteLogs.length + " visita(s) de obra",
@@ -194,7 +226,10 @@ export async function exportBackup(): Promise<BackupFile> {
   const [
     projects,
     takeoffs,
+    budgets,
+    checklists,
     feeQuotes,
+    clients,
     projectNotes,
     projectLinks,
     projectPhotos,
@@ -205,7 +240,10 @@ export async function exportBackup(): Promise<BackupFile> {
   ] = await Promise.all([
     db.projects.toArray(),
     db.takeoffs.toArray(),
+    db.budgets.toArray(),
+    db.checklists.toArray(),
     db.fee_quotes.toArray(),
+    db.clients.toArray(),
     db.project_notes.toArray(),
     db.project_links.toArray(),
     db.project_photos.toArray(),
@@ -217,7 +255,10 @@ export async function exportBackup(): Promise<BackupFile> {
   return buildBackup({
     projects,
     takeoffs,
+    budgets,
+    checklists,
     feeQuotes,
+    clients,
     projectNotes,
     projectLinks,
     projectPhotos,
@@ -255,7 +296,10 @@ export async function importBackup(
     [
       localDb.projects,
       localDb.takeoffs,
+      localDb.budgets,
+      localDb.checklists,
       localDb.fee_quotes,
+      localDb.clients,
       localDb.project_notes,
       localDb.project_links,
       localDb.project_photos,
@@ -268,7 +312,68 @@ export async function importBackup(
     async () => {
       await localDb.projects.bulkPut(projects);
       await localDb.takeoffs.bulkPut(takeoffs);
+      const budgets: ProjectBudget[] = [];
+      for (const row of backup.budgets) {
+        if (!(await localDb.projects.get(row.projectId))) continue;
+        const previous = await localDb.budgets.get({ projectId: row.projectId });
+        const latest =
+          previous && Date.parse(previous.updatedAt) > Date.parse(row.updatedAt)
+            ? previous.updatedAt
+            : row.updatedAt;
+        const budget = {
+          ...restored(row),
+          id: previous?.id ?? row.id,
+          updatedAt: nextUpdatedAt(latest),
+        };
+        await localDb.budgets.put(budget);
+        budgets.push(budget);
+      }
+      const checklists: ProjectChecklist[] = [];
+      for (const row of backup.checklists) {
+        if (!(await localDb.projects.get(row.projectId))) continue;
+        const previous = await localDb.checklists.get({ projectId: row.projectId });
+        const latest =
+          previous && Date.parse(previous.updatedAt) > Date.parse(row.updatedAt)
+            ? previous.updatedAt
+            : row.updatedAt;
+        const checklist: ProjectChecklist = {
+          ...row,
+          id: previous?.id ?? row.id,
+          updatedAt: nextUpdatedAt(latest),
+          syncState: "pending",
+        };
+        await localDb.checklists.put(checklist);
+        checklists.push(checklist);
+      }
       await localDb.fee_quotes.bulkPut(quotes);
+      const clientDeletes = new Map<string, number>();
+      const queuedDeletes = await localDb.outbox
+        .where("table")
+        .equals("clients")
+        .and(({ op }) => op === "delete")
+        .toArray();
+      for (const item of queuedDeletes) {
+        const id = (item.payload as { id?: string } | null)?.id;
+        if (id)
+          clientDeletes.set(id, Math.max(clientDeletes.get(id) ?? 0, Date.parse(item.createdAt)));
+      }
+      const clients: Client[] = [];
+      for (const row of backup.clients) {
+        const previous = await localDb.clients.get(row.id);
+        const deletion = await localDb.meta.get(DELETION_PREFIX + "clients:" + row.id);
+        const latest = Math.max(
+          Date.parse(row.updatedAt),
+          Date.parse(previous?.updatedAt ?? "") || 0,
+          Date.parse(deletion?.value ?? "") || 0,
+          clientDeletes.get(row.id) ?? 0,
+        );
+        const client = {
+          ...restored(row),
+          updatedAt: nextUpdatedAt(new Date(latest).toISOString()),
+        };
+        await localDb.clients.put(client);
+        clients.push(client);
+      }
       await localDb.project_notes.bulkPut(notes);
       await localDb.project_links.bulkPut(backup.projectLinks);
       await localDb.project_photos.bulkPut(photos);
@@ -301,11 +406,29 @@ export async function importBackup(
           payload,
           createdAt: now,
         })),
+        ...budgets.map((payload) => ({
+          table: "budgets" as const,
+          op: "upsert" as const,
+          payload,
+          createdAt: payload.updatedAt,
+        })),
+        ...checklists.map((payload) => ({
+          table: "checklists" as const,
+          op: "upsert" as const,
+          payload,
+          createdAt: payload.updatedAt,
+        })),
         ...quotes.map((payload) => ({
           table: "fee_quotes" as const,
           op: "upsert" as const,
           payload,
           createdAt: now,
+        })),
+        ...clients.map((payload) => ({
+          table: "clients" as const,
+          op: "upsert" as const,
+          payload,
+          createdAt: payload.updatedAt,
         })),
         ...notes.map((payload) => ({
           table: "project_notes" as const,

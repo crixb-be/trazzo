@@ -36,11 +36,12 @@ test("buscador abre medidas y honorarios conserva datos entre pasos", async ({ p
   await expect(page).toHaveURL(/normativa\?tab=medidas&q=/);
   await page.goto("/honorarios");
   await page.getByPlaceholder("Casa Miraflores").fill("Proyecto por pasos");
-  await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.getByRole("region", { name: "Paso: Alcance" })).toBeVisible();
-  await page.getByRole("button", { name: "Anterior", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Paso: Proyecto" })).toBeHidden();
+  await page.getByRole("button", { name: /^1 Proyecto Proyecto por pasos/ }).click();
   await expect(page.getByPlaceholder("Casa Miraflores")).toHaveValue("Proyecto por pasos");
-  await expect(page.locator(".quote-total-fixed")).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Guardar cotización" })).toBeInViewport();
   await page.getByRole("button", { name: "Compartir", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Compartir PDF", exact: true })).toBeVisible();
 });

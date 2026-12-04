@@ -30,7 +30,16 @@ vi.mock("@/lib/plans/plan-store", () => ({
   loadPlanSnapshot: async () => ({ plan: "free" }),
 }));
 
+import { DEFAULT_BUDGET_SETTINGS } from "@/data/apu-defaults";
+import { PARTIDAS } from "@/data/partidas";
+import { MATERIALS } from "@/data/seed-rne";
+import { recipePart, rectangularRoomParts, roomPartTakeoffs } from "@/lib/calculators/room";
+import { recipeBudgetKey } from "@/lib/projects/budget-schema";
 import { db } from "./db";
+import { saveProjectBudget, saveRecipeTakeoffs } from "./budgets";
+import { saveProjectChecklist } from "./checklists";
+import { deleteClient, EMPTY_CLIENT, findQuoteClient, saveClient } from "./clients";
+import { addDocument } from "./documents";
 import {
   saveProject,
   deleteProject,
@@ -38,7 +47,10 @@ import {
   saveTakeoff,
   StaleTakeoffError,
 } from "./repositories";
-import { BACKUP_FORMAT, importBackup, parseBackup } from "./backup";
+import { BACKUP_FORMAT, exportBackup, importBackup, parseBackup } from "./backup";
+import { createDefaultFeeInput } from "@/lib/calculators/fees";
+import { defaultContractTerms } from "./contract-terms";
+import { saveFeeQuote, saveFeeQuoteContract, type FeeQuoteDraft } from "./fee-quotes";
 import {
   addProjectPhoto,
   deleteProjectNote,
@@ -228,6 +240,262 @@ describe("sincronización con datos de campo", () => {
     expect(await database.project_notes.get(note.id)).toBeUndefined();
   });
 
+  it("sincroniza altas, ediciones y borrados de clientes y conserva el vínculo local del proyecto", async () => {
+    await signIn();
+    const client = await saveClient({
+      ...EMPTY_CLIENT,
+      name: " Constructora ",
+      document: "20123456789",
+      address: "Av. Lima 100",
+    });
+    const project = await saveProject({ ...draft, client: client.name, clientId: client.id });
+    expect(await database.clients.get(client.id)).toMatchObject({
+      name: "Constructora",
+      syncState: "pending",
+    });
+    expect(await findQuoteClient({ clientName: "", clientId: client.id })).toEqual(client);
+    connection.onLine = true;
+    expect(await syncNow()).toMatchObject({ status: "ok", sent: 2 });
+    expect(table("clients").get(client.id)).toMatchObject({
+      user_id: ownerId,
+      deleted_at: null,
+      data: { address: "Av. Lima 100" },
+    });
+    expect(table("projects").get(project.id)).not.toHaveProperty("clientId");
+
+    const edited = await saveClient({ ...client, address: "Av. Lima 200" });
+    expect(edited.createdAt).toBe(client.createdAt);
+    expect(Date.parse(edited.updatedAt)).toBeGreaterThan(Date.parse(client.updatedAt));
+    expect(await syncNow()).toMatchObject({ status: "ok", sent: 1 });
+    const live = table("clients").get(client.id)!;
+    await database.clients.clear();
+    const remoteProject = table("projects").get(project.id)!;
+    table("projects").set(project.id, {
+      ...remoteProject,
+      location: "Lima, Perú",
+      updated_at: new Date(Date.parse(remoteProject.updated_at) + 1000).toISOString(),
+    });
+    expect(await syncNow()).toMatchObject({ status: "ok" });
+    expect(await database.clients.get(client.id)).toMatchObject({
+      address: "Av. Lima 200",
+      syncState: "synced",
+    });
+    expect(await database.projects.get(project.id)).toMatchObject({
+      location: "Lima, Perú",
+      clientId: client.id,
+    });
+
+    await deleteClient(client.id);
+    expect(await syncNow()).toMatchObject({ status: "ok", sent: 1 });
+    const tombstone = table("clients").get(client.id)!;
+    expect(tombstone.deleted_at).toBe(tombstone.updated_at);
+    // Simula otro dispositivo con una copia anterior del cliente.
+    await database.clients.put({ ...edited, syncState: "synced" });
+    expect(await syncNow()).toMatchObject({ status: "ok" });
+    expect(await database.clients.get(client.id)).toBeUndefined();
+    table("clients").set(client.id, live);
+    await syncNow();
+    expect(await database.clients.get(client.id)).toBeUndefined();
+  });
+
+  it("guarda el metrado de las cuatro partidas del ambiente al generar sus materiales", async () => {
+    const project = await saveProject(draft);
+    const parts = rectangularRoomParts({ length: 5, width: 3, height: 2.5 });
+    const count = await saveRecipeTakeoffs(project.id, parts);
+    expect(await database.takeoffs.where("projectId").equals(project.id).count()).toBe(count);
+    const budget = await database.budgets.get({ projectId: project.id });
+    expect(budget?.items).toMatchObject(
+      Object.fromEntries(
+        parts.map((part) => [
+          recipeBudgetKey(part.chapter, part.name),
+          { metrado: part.metrado, unit: "m²" },
+        ]),
+      ),
+    );
+  });
+
+  it("mantiene pendiente el metrado de una receta antigua al agregar más materiales", async () => {
+    const project = await saveProject(draft);
+    const wall = recipePart(
+      PARTIDAS.find(({ id }) => id === "muro")!,
+      10,
+    );
+    const key = recipeBudgetKey(wall.chapter, wall.name);
+    for (const row of roomPartTakeoffs(wall, MATERIALS)) {
+      await saveTakeoff({ ...row, projectId: project.id });
+    }
+    await saveRecipeTakeoffs(project.id, [wall]);
+    const budget = await database.budgets.get({ projectId: project.id });
+    const item = budget!.items[key];
+    expect(item.metrado).toBeUndefined();
+
+    await saveProjectBudget(project.id, { partidaKey: key, item: { ...item, metrado: 20 } });
+    await saveRecipeTakeoffs(project.id, [wall]);
+    expect((await database.budgets.get({ projectId: project.id }))?.items[key].metrado).toBe(30);
+  });
+
+  it("sincroniza el presupuesto, lo recupera del respaldo y envía su tombstone con el proyecto", async () => {
+    await signIn();
+    const project = await saveProject(draft);
+    const wall = recipePart(
+      PARTIDAS.find(({ id }) => id === "muro")!,
+      10,
+    );
+    const key = recipeBudgetKey(wall.chapter, wall.name);
+    expect(await saveRecipeTakeoffs(project.id, [wall])).toBe(3);
+    const item = {
+      yieldPerDay: 9,
+      crew: { operario: 1, oficial: 0, peon: 0.5 },
+      equipmentPen: 0.8,
+      chapter: "Muros",
+      startWeek: 2,
+      durationWeeks: 3,
+    };
+    await Promise.all([
+      saveProjectBudget(project.id, { settings: { ...DEFAULT_BUDGET_SETTINGS, overheadPct: 15 } }),
+      saveProjectBudget(project.id, { partidaKey: key, item }),
+      saveRecipeTakeoffs(project.id, [wall]),
+    ]);
+    const savedItem = { ...item, metrado: 20, unit: "m²" };
+
+    connection.onLine = true;
+    expect((await syncNow()).status).toBe("ok");
+    const saved = await database.budgets.get({ projectId: project.id });
+    expect(saved).toMatchObject({
+      overheadPct: 15,
+      items: { [key]: savedItem },
+      syncState: "synced",
+    });
+    const cloudBudget = table("project_records").get(project.id)!;
+    expect(cloudBudget).toMatchObject({
+      kind: "budget",
+      project_id: project.id,
+      data: { overheadPct: 15, items: { [key]: savedItem } },
+    });
+
+    await database.budgets.clear();
+    expect((await syncNow()).status).toBe("ok");
+    expect(await database.budgets.get(project.id)).toEqual(saved);
+
+    connection.onLine = false;
+    const backup = parseBackup(JSON.stringify(await exportBackup()));
+    expect(backup.ok).toBe(true);
+    if (!backup.ok) return;
+    await database.budgets.clear();
+    expect(await importBackup(backup.backup, "free")).toEqual({ ok: true });
+    expect(await database.budgets.get(project.id)).toMatchObject({
+      items: { [key]: savedItem },
+      syncState: "pending",
+    });
+    expect(await database.outbox.where("table").equals("budgets").count()).toBe(1);
+
+    await deleteProject(project.id);
+    expect(await database.budgets.get(project.id)).toBeUndefined();
+    connection.onLine = true;
+    expect((await syncNow()).status).toBe("ok");
+    const tombstone = table("project_records").get(project.id)!;
+    expect(tombstone).toMatchObject({ kind: "budget", data: {}, deleted_at: expect.any(String) });
+    const remoteProject = table("projects").get(project.id)!;
+    expect(remoteProject).toMatchObject({ deleted_at: tombstone.deleted_at });
+
+    // A project restored on another device must not revive its older budget.
+    table("projects").set(project.id, {
+      ...remoteProject,
+      updated_at: new Date(Date.parse(remoteProject.updated_at) + 1).toISOString(),
+      deleted_at: null,
+    });
+    table("project_records").set(project.id, cloudBudget);
+    expect((await syncNow()).status).toBe("ok");
+    expect(await database.projects.get(project.id)).toBeDefined();
+    expect(await database.budgets.get(project.id)).toBeUndefined();
+  });
+
+  it("sincroniza y restaura el checklist junto al presupuesto y borra los archivos al eliminar el proyecto", async () => {
+    await signIn();
+    const project = await saveProject(draft);
+    await saveProjectBudget(project.id, { settings: DEFAULT_BUDGET_SETTINGS });
+    await Promise.all([
+      saveProjectChecklist(project.id, { itemId: "ubicacion", checked: true }),
+      saveProjectChecklist(project.id, { itemId: "ubicacion", note: "Plano firmado" }),
+    ]);
+    const file = new File(["plano"], "Plano de ubicación.pdf", { type: "application/pdf" });
+    const document = await addDocument(file, { scope: "project", projectId: project.id });
+    const libraryDocument = await addDocument(file, { scope: "library" });
+
+    connection.onLine = true;
+    expect((await syncNow()).status).toBe("ok");
+    const saved = (await database.checklists.get({ projectId: project.id }))!;
+    expect(saved.id).not.toBe(project.id);
+    expect(saved).toMatchObject({
+      checked: { ubicacion: { at: expect.any(String) } },
+      notes: { ubicacion: "Plano firmado" },
+      syncState: "synced",
+    });
+    const cloudChecklist = table("project_records").get(saved.id)!;
+    expect(cloudChecklist).toMatchObject({ kind: "checklist", project_id: project.id });
+    expect(table("project_records").get(project.id)).toMatchObject({ kind: "budget" });
+    expect(table("project_records").size).toBe(2);
+
+    await database.checklists.clear();
+    expect((await syncNow()).status).toBe("ok");
+    expect(await database.checklists.get(saved.id)).toEqual(saved);
+
+    connection.onLine = false;
+    const parsed = parseBackup(JSON.stringify(await exportBackup()));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    await database.checklists.clear();
+    expect(await importBackup(parsed.backup, "free")).toEqual({ ok: true });
+    expect(await database.checklists.get(saved.id)).toMatchObject({
+      notes: saved.notes,
+      checked: saved.checked,
+      syncState: "pending",
+    });
+    await deleteProject(project.id);
+    expect(await database.checklists.get(saved.id)).toBeUndefined();
+    expect(await database.documents.get(document.id)).toBeUndefined();
+    expect(await database.documents.get(libraryDocument.id)).toBeDefined();
+
+    connection.onLine = true;
+    expect((await syncNow()).status).toBe("ok");
+    const remoteProject = table("projects").get(project.id)!;
+    expect(table("project_records").get(saved.id)).toMatchObject({
+      kind: "checklist",
+      data: {},
+      deleted_at: remoteProject.deleted_at,
+    });
+    table("projects").set(project.id, {
+      ...remoteProject,
+      updated_at: new Date(Date.parse(remoteProject.updated_at) + 1).toISOString(),
+      deleted_at: null,
+    });
+    table("project_records").set(saved.id, cloudChecklist);
+    expect((await syncNow()).status).toBe("ok");
+    expect(await database.projects.get(project.id)).toBeDefined();
+    expect(await database.checklists.get(saved.id)).toBeUndefined();
+  });
+
+  it("borra los documentos locales cuando recibe un borrado del proyecto desde la nube", async () => {
+    await signIn();
+    const project = await saveProject(draft);
+    const file = new File(["licencia"], "Licencia.pdf", { type: "application/pdf" });
+    const document = await addDocument(file, { scope: "project", projectId: project.id });
+    connection.onLine = true;
+    expect((await syncNow()).status).toBe("ok");
+    const deleted = new Date(Date.parse(project.updatedAt) + 1).toISOString();
+    table("projects").set(project.id, {
+      ...table("projects").get(project.id)!,
+      updated_at: deleted,
+      deleted_at: deleted,
+    });
+    expect((await syncNow()).status).toBe("ok");
+    expect(await database.projects.get(project.id)).toBeUndefined();
+    expect(await database.documents.get(document.id)).toBeUndefined();
+    await expect(addDocument(file, { scope: "project", projectId: project.id })).rejects.toThrow(
+      "ya no está disponible",
+    );
+  });
+
   it("reconcilia ediciones y borrados contra la versión más reciente", async () => {
     await signIn();
     const project = await saveProject(draft);
@@ -390,6 +658,74 @@ describe("project details and takeoff edits", () => {
       { table: "projects", op: "upsert", payload: row, createdAt: row!.updatedAt },
     ]);
     expect(database.tables.map((table) => table.name)).not.toContain("project_options");
+  });
+
+  it("keeps the client link and contract terms through quote edits, backup restore and cloud sync", async () => {
+    await signIn();
+    const client = await saveClient({
+      ...EMPTY_CLIENT,
+      name: "Ana Pérez",
+      document: "12345678",
+      address: "Av. Perú 101",
+    });
+    const quoteDraft: FeeQuoteDraft = {
+      documentType: "cotizacion",
+      projectName: "Casa Cayma",
+      clientName: client.name,
+      clientId: client.id,
+      clientDocument: client.document,
+      location: "Cayma",
+      signerName: "",
+      signerDocument: "",
+      input: createDefaultFeeInput(),
+      deliverables: [],
+      schedule: [],
+      payment: { presetId: "custom", installments: [{ label: "Inicio", pct: 100 }] },
+      conditions: [],
+    };
+    const quote = await saveFeeQuote(quoteDraft);
+    expect(quote.contract).toBeUndefined();
+    const contract = {
+      ...defaultContractTerms(quote, undefined, (await findQuoteClient(quote))?.address),
+      professionalDocument: "87654321",
+      city: "Arequipa",
+      generatedAt: new Date().toISOString(),
+    };
+    const saved = await saveFeeQuoteContract(quote, contract);
+    expect(saved.contract).toEqual(contract);
+    await expect(saveFeeQuoteContract(quote, { ...contract, city: "Cusco" })).rejects.toThrow(
+      "La cotización cambió",
+    );
+
+    await saveFeeQuote({ ...quoteDraft, projectName: "Casa Cayma ampliada" }, { id: quote.id });
+    const parsed = parseBackup(JSON.stringify(await exportBackup()));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.backup.feeQuotes[0]).toMatchObject({ clientId: client.id, contract });
+
+    await database.fee_quotes.clear();
+    await database.outbox.clear();
+    expect(await importBackup(parsed.backup, "free")).toEqual({ ok: true });
+    expect(await database.fee_quotes.get(quote.id)).toMatchObject({
+      projectName: "Casa Cayma ampliada",
+      clientId: client.id,
+      contract,
+    });
+
+    connection.onLine = true;
+    const pushed = await syncNow();
+    expect(pushed).toMatchObject({ status: "ok", sent: 2 });
+    expect(table("fee_quotes").get(quote.id)?.data).toMatchObject({
+      clientId: client.id,
+      contract,
+    });
+
+    await database.fee_quotes.clear();
+    expect(await syncNow()).toMatchObject({ status: "ok", pulled: 1 });
+    expect(await database.fee_quotes.get(quote.id)).toMatchObject({
+      clientId: client.id,
+      contract,
+      syncState: "synced",
+    });
   });
 
   it("imports legacy backup options into the project and its outbox row", async () => {

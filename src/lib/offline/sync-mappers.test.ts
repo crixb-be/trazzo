@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Project, Takeoff } from "./db";
+import { DEFAULT_BUDGET_SETTINGS } from "@/data/apu-defaults";
+import type { Client, Project, ProjectBudget, Takeoff } from "./db";
 import {
   describeSyncResult,
+  clientToRow,
+  rowToClient,
+  versionFromRow,
   planPull,
   projectToRow,
+  recordToRow,
+  rowToBudget,
   rowToProject,
   rowToTakeoff,
   takeoffToRow,
@@ -40,7 +46,7 @@ const takeoff: Takeoff = {
 
 describe("sync mappers", () => {
   it("sends projects with the owner and snake_case columns only", () => {
-    expect(projectToRow(project, "user-1")).toEqual({
+    expect(projectToRow({ ...project, clientId: "local-only" }, "user-1")).toEqual({
       id: "p1",
       user_id: "user-1",
       name: "Casa Miraflores",
@@ -50,6 +56,42 @@ describe("sync mappers", () => {
       built_area: 122.5,
       status: "activo",
       updated_at: "2026-06-01T10:00:00.000Z",
+    });
+  });
+
+  it("mapea clientes con los datos y la versión del servidor, incluidos tombstones", () => {
+    const client: Client = {
+      id: "c229e191-c4b4-42f4-b334-a2e4eaf04c14",
+      name: "Constructora",
+      document: "20123456789",
+      email: "",
+      phone: "",
+      address: "Lima",
+      notes: "",
+      createdAt: project.updatedAt,
+      updatedAt: project.updatedAt,
+      syncState: "pending",
+    };
+    const row = clientToRow(client, "user-1");
+    expect(row).toEqual({
+      id: client.id,
+      user_id: "user-1",
+      data: client,
+      updated_at: client.updatedAt,
+    });
+    const updated_at = "2026-06-01T10:07:00+00:00";
+    expect(rowToClient({ ...row, updated_at })).toEqual({
+      ...client,
+      updatedAt: updated_at,
+      syncState: "synced",
+    });
+    expect(rowToClient({ ...row, data: {} })).toBeNull();
+    expect(
+      versionFromRow({ ...row, updated_at, deleted_at: updated_at, data: {} }, rowToClient),
+    ).toEqual({
+      id: client.id,
+      updatedAt: updated_at,
+      record: null,
     });
   });
 
@@ -66,6 +108,38 @@ describe("sync mappers", () => {
       syncState: "synced",
     });
     expect(rowToTakeoff(takeoffToRow(takeoff))).toEqual({ ...takeoff, syncState: "synced" });
+  });
+
+  it("round-trips a budget JSON project record and takes identity and version from the row", () => {
+    const budget: ProjectBudget = {
+      ...DEFAULT_BUDGET_SETTINGS,
+      id: "b1",
+      projectId: project.id,
+      items: {
+        "[Albañilería] Muro de ladrillo": {
+          metrado: 10,
+          unit: "m²",
+          yieldPerDay: 10,
+          crew: { operario: 1, oficial: 0, peon: 0.5 },
+          equipmentPen: 2,
+          chapter: "Albañilería",
+          startWeek: 2,
+          durationWeeks: 3,
+        },
+      },
+      updatedAt: takeoff.updatedAt,
+      syncState: "pending",
+    };
+    const row = recordToRow(budget, "budget");
+    expect(row).toEqual({
+      id: "b1",
+      project_id: project.id,
+      kind: "budget",
+      data: budget,
+      updated_at: takeoff.updatedAt,
+    });
+    expect(rowToBudget(row)).toEqual({ ...budget, syncState: "synced" });
+    expect(rowToBudget({ ...row, data: { ...budget, wages: null } })).toBeNull();
   });
 
   it("reads numeric columns that arrive as strings and rejects rows without id", () => {

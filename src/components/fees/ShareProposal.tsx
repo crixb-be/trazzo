@@ -6,6 +6,7 @@ import { ShareMenu } from "@/components/ui/ShareMenu";
 import { toast } from "@/components/ui";
 import type { FeeQuote, StudioProfile } from "@/lib/offline/db";
 import type { FeeQuoteResult } from "@/lib/calculators/fees";
+import { sharePdf } from "@/lib/pdf/share-pdf";
 
 export function ShareProposal({
   quote,
@@ -27,17 +28,9 @@ export function ShareProposal({
     try {
       const { buildProposalPdf } = await import("@/lib/pdf/export-proposal");
       const pdf = buildProposalPdf(quote, result, { studio, watermark });
-      const file = new File([pdf.output("blob")], quote.code + ".pdf", { type: "application/pdf" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "Propuesta TRAZZO" });
-          return;
-        } catch (error) {
-          if ((error as Error).name === "AbortError") return;
-        }
+      if ((await sharePdf(pdf, quote.code + ".pdf", "Propuesta TRAZZO")) === "downloaded") {
+        toast("PDF descargado. Puedes enviarlo desde Archivos.", "ok");
       }
-      pdf.save(file.name);
-      toast("PDF descargado. Puedes enviarlo desde Archivos.", "ok");
     } catch {
       toast("No se pudo preparar el PDF.", "error");
     } finally {

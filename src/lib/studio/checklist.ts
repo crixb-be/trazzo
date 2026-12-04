@@ -73,7 +73,7 @@ export const CHECKLIST_GROUPS = [
   },
 ] as const;
 
-type ChecklistItemId = (typeof CHECKLIST_GROUPS)[number]["items"][number]["id"];
+export type ChecklistItemId = (typeof CHECKLIST_GROUPS)[number]["items"][number]["id"];
 export type CheckedItems = ReadonlySet<ChecklistItemId>;
 
 const allItems = CHECKLIST_GROUPS.flatMap(({ items }) => [...items]);
@@ -96,11 +96,13 @@ export function serializeChecklist(checked: CheckedItems): string {
 }
 
 export function checklistProgress(
-  checked: CheckedItems,
+  checked: CheckedItems | Record<string, { at: string }>,
   items: ReadonlyArray<{ id: ChecklistItemId }> = allItems,
 ): { completed: number; total: number } {
   return {
-    completed: items.filter(({ id }) => checked.has(id)).length,
+    completed: items.filter(({ id }) =>
+      typeof checked.has === "function" ? checked.has(id) : Object.hasOwn(checked, id),
+    ).length,
     total: items.length,
   };
 }

@@ -347,3 +347,13 @@ html .presence-dot.is-offline {
 html.dark .presence-dot.is-offline {
   background: #6b7385;
 }
+
+/* Chips keep their label centred when a touch-target min-height applies. */
+html .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html .page-intro > .chip {
+  align-self: center;
+}

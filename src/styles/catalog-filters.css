@@ -385,3 +385,215 @@ html .detail-copy .highlight-value strong small {
     overscroll-behavior: contain;
   }
 }
+
+html .normativa-tabs,
+.norm-library-actions,
+.norm-documents-header,
+.norm-documents-upload,
+.norm-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+html .normativa-tabs {
+  column-gap: var(--space-3);
+}
+.normativa-tabs .normativa-view-switch a,
+.normativa-tabs .normativa-measures-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.normativa-tabs .normativa-view-switch a[aria-current="page"],
+.normativa-tabs .normativa-measures-link[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.normativa-tabs a[aria-current="page"] svg {
+  color: var(--accent);
+}
+html .normativa-catalog-toolbar {
+  flex-wrap: wrap;
+}
+.normativa-catalog-toolbar .field {
+  margin: 0;
+}
+.normativa-catalog-toolbar .select {
+  min-height: var(--touch-min);
+  border-radius: var(--radius-pill);
+}
+
+.normativa-library {
+  display: grid;
+  gap: var(--space-5);
+}
+.normativa-library .page-intro {
+  margin-bottom: 0;
+}
+.norm-library-group h2,
+.norm-documents h2,
+.norm-detail-source h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-field);
+}
+.norm-library-list,
+.norm-document-list,
+.norm-source-links {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.norm-library-list > li,
+.norm-document-list > li,
+.norm-detail-source {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.norm-library-list summary,
+.norm-document-list > li,
+.norm-detail-source,
+.norm-library-sources {
+  padding: var(--space-3);
+}
+.norm-library-list summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  list-style: none;
+}
+.norm-library-list summary::-webkit-details-marker {
+  display: none;
+}
+.norm-library-list .norm-code {
+  margin: 0;
+  white-space: nowrap;
+}
+.norm-library-list details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.norm-library-list .norm-library-focused,
+.norm-document-list .norm-library-focused {
+  background: var(--accent-soft);
+}
+.norm-library-focused summary > svg,
+.norm-library-sources a svg {
+  color: var(--accent);
+}
+.norm-library-summary,
+.norm-document-name {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.norm-library-sources {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.norm-source-links {
+  margin: 0;
+}
+.norm-source-links a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--text);
+  text-underline-offset: 0.15em;
+}
+.norm-source-links a svg {
+  flex: none;
+  align-self: center;
+  color: var(--accent);
+}
+
+.norm-documents {
+  display: grid;
+  gap: var(--space-3);
+}
+.norm-documents-header,
+.norm-document-list > li,
+.norm-source-heading {
+  justify-content: space-between;
+}
+.norm-documents p {
+  margin: 0;
+}
+.norm-documents-upload {
+  align-items: end;
+}
+.norm-documents-upload .field {
+  flex: 0 1 23rem;
+  min-width: 0;
+  margin: 0;
+}
+.norm-documents-upload .select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.norm-document-list {
+  margin: 0;
+}
+.norm-document-list > li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.norm-document-name {
+  flex: 1 1 13rem;
+}
+.norm-library-list summary,
+.norm-documents h2,
+.norm-document-list > li {
+  scroll-margin-block: 5rem;
+}
+
+.norm-detail-source {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.norm-source-status {
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.norm-source-status.is-verified {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.norm-source-metadata {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.norm-source-metadata dt {
+  color: var(--muted);
+}
+.norm-source-metadata dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.norm-source-filename {
+  overflow-wrap: anywhere;
+}

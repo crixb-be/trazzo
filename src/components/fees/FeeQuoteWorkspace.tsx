@@ -1,19 +1,20 @@
 "use client";
 
-import { Copy, Plus, Trash2 } from "@/components/ui/icons";
+import { Check, Copy, Plus, Trash2 } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, confirmDialog, PaywallModal } from "@/components/ui";
+import { Button, confirmDialog, PaywallModal } from "@/components/ui";
 import {
   calculateFeeQuote,
   createDefaultFeeInput,
   defaultDeliverables,
   defaultSchedule,
+  defaultTaxForRuc,
   DEFAULT_CONDITIONS,
   DEFAULT_FEE_RATES,
   formatPen,
   validatePaymentPlan,
-  type FeeQuoteResult,
+  type TaxMode,
 } from "@/lib/calculators/fees";
 
 import { defaultSigner } from "@/lib/pdf/signatures";
@@ -30,13 +31,15 @@ import { QuoteProjectLink } from "./QuoteProjectLink";
 import { useFeeQuotes, useStudioProfile } from "@/lib/offline/hooks";
 import { loadCustomFeeRates, saveCustomFeeRates } from "@/lib/offline/fee-rates";
 import type { FeeQuote } from "@/lib/offline/db";
+import { ContractDialog } from "./ContractDialog";
+import { findQuoteClient } from "@/lib/offline/clients";
 import { ProposalPreview } from "./ProposalPreview";
 import { ShareProposal } from "./ShareProposal";
 import { QuoteForm } from "./QuoteForm";
 import { QuoteSummary } from "./QuoteSummary";
 
-function initialDraft(): FeeQuoteDraft {
-  const input = createDefaultFeeInput();
+function initialDraft(tax: TaxMode): FeeQuoteDraft {
+  const input = { ...createDefaultFeeInput(), tax };
   return {
     documentType: "propuesta",
     projectName: "",
@@ -63,6 +66,7 @@ function draftFromQuote(quote: FeeQuote): FeeQuoteDraft {
     documentType: quote.documentType ?? "propuesta",
     projectName: quote.projectName,
     clientName: quote.clientName,
+    clientId: quote.clientId,
     clientDocument: quote.clientDocument ?? "",
     location: quote.location,
     signerName: quote.signerName ?? "",
@@ -84,11 +88,12 @@ export function FeeQuoteWorkspace() {
   const selectedId = searchParams.get("quote");
   const activeQuote = quotes.find((quote) => quote.id === selectedId) ?? null;
   const studio = useStudioProfile();
+  const studioTax = defaultTaxForRuc(studio.ruc);
   const activeProject = useActiveProject();
   const [projectChoice, setProjectChoice] = useState<string>();
   const draftProjectId = projectChoice ?? activeProject?.id ?? "";
   const currentPlan = useCurrentPlan();
-  const [draft, setDraft] = useState<FeeQuoteDraft>(() => initialDraft());
+  const [draft, setDraft] = useState<FeeQuoteDraft>(() => initialDraft(studioTax));
   const [touched, setTouched] = useState({ deliverables: false, schedule: false });
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -97,10 +102,13 @@ export function FeeQuoteWorkspace() {
   const [customRates, setCustomRates] = useState<typeof DEFAULT_FEE_RATES>();
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [contractClient, setContractClient] = useState<{ quoteId: string; address?: string }>();
   const [paywall, setPaywall] = useState(false);
   const [ratesLoaded, setRatesLoaded] = useState(false);
   const [hasCustomRates, setHasCustomRates] = useState(false);
   const skipRateSave = useRef(true);
+  const taxChosen = useRef(false);
+  const customRatesApplied = useRef(false);
   const quoteNavigation = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -123,18 +131,31 @@ export function FeeQuoteWorkspace() {
     return () => window.clearTimeout(timer);
   }, [draft.input.rates, ratesLoaded]);
 
+  // Apply the saved studio rates to a fresh draft once, when they first load.
+  // Later edits flow draft → customRates only; syncing both ways made the two
+  // effects swap stale references forever.
   useEffect(() => {
-    if (!selectedId && customRates && !dirty) {
-      setDraft((current) =>
-        current.input.rates === customRates
-          ? current
-          : {
-              ...current,
-              input: { ...current.input, rates: customRates },
-            },
-      );
-    }
+    if (customRatesApplied.current || !customRates) return;
+    customRatesApplied.current = true;
+    if (selectedId || dirty) return;
+    setDraft((current) =>
+      current.input.rates === customRates
+        ? current
+        : {
+            ...current,
+            input: { ...current.input, rates: customRates },
+          },
+    );
   }, [customRates, selectedId, dirty]);
+
+  useEffect(() => {
+    if (selectedId || loaded || taxChosen.current) return;
+    setDraft((current) =>
+      current.input.tax === studioTax
+        ? current
+        : { ...current, input: { ...current.input, tax: studioTax } },
+    );
+  }, [loaded, selectedId, studioTax]);
 
   const newerQuote = Boolean(
     activeQuote &&
@@ -184,6 +205,7 @@ export function FeeQuoteWorkspace() {
     documentType: draft.documentType,
     projectName: draft.projectName || "Propuesta sin nombre",
     clientName: draft.clientName,
+    clientId: draft.clientId,
     clientDocument: draft.clientDocument,
     location: draft.location,
     signerName: draft.signerName,
@@ -198,6 +220,11 @@ export function FeeQuoteWorkspace() {
     updatedAt: activeQuote?.updatedAt ?? "",
     syncState: "local",
   });
+  async function openContract(quote: FeeQuote) {
+    const client = await findQuoteClient(quote).catch(() => undefined);
+    setContractClient({ quoteId: quote.id, address: client?.address });
+  }
+
   function selectQuote(id: string | null) {
     // Next updates useSearchParams in a transition after replaceState.
     quoteNavigation.current = id;
@@ -208,7 +235,8 @@ export function FeeQuoteWorkspace() {
   }
 
   function resetQuote() {
-    const fresh = initialDraft();
+    const fresh = initialDraft(studioTax);
+    taxChosen.current = false;
     setDraft(customRates ? { ...fresh, input: { ...fresh.input, rates: customRates } } : fresh);
     setLoaded(undefined);
     setProjectChoice(undefined);
@@ -348,9 +376,13 @@ export function FeeQuoteWorkspace() {
                 className={quote.id === selectedId ? "saved-quote active" : "saved-quote"}
                 key={quote.id}
                 type="button"
+                aria-current={quote.id === selectedId || undefined}
                 onClick={() => void changeQuote(quote.id)}
               >
-                <strong>{quote.code}</strong>
+                <strong>
+                  {quote.id === selectedId && <Check size={14} aria-hidden="true" />}
+                  {quote.code}
+                </strong>
                 <span>{quote.projectName || "Sin proyecto"}</span>
                 <small>{quote.clientName || "Sin cliente"}</small>
                 <b className="mono">{formatPen(quote.totals.total)}</b>
@@ -380,6 +412,7 @@ export function FeeQuoteWorkspace() {
             </p>
           )}
           <QuoteForm
+            quoteId={selectedId}
             draft={draft}
             result={result}
             onChange={editDraft}
@@ -405,11 +438,13 @@ export function FeeQuoteWorkspace() {
         <QuoteSummary
           result={result}
           tax={draft.input.tax}
-          onTaxChange={(tax) =>
-            editDraft((current) => ({ ...current, input: { ...current.input, tax } }))
-          }
+          onTaxChange={(tax) => {
+            taxChosen.current = true;
+            editDraft((current) => ({ ...current, input: { ...current.input, tax } }));
+          }}
           onSave={() => void save()}
           onPreview={() => setPreview(true)}
+          onContract={activeQuote ? () => void openContract(activeQuote) : undefined}
           shareActions={
             <ShareProposal
               quote={quoteForPdf()}
@@ -436,6 +471,24 @@ export function FeeQuoteWorkspace() {
           studio={studio}
           watermark={watermarked}
           onClose={() => setPreview(false)}
+        />
+      )}
+      {activeQuote && activeQuote.id === contractClient?.quoteId && (
+        <ContractDialog
+          key={activeQuote.id}
+          quote={activeQuote}
+          studio={studio}
+          watermark={watermarked}
+          hasUnsavedChanges={dirty}
+          clientAddress={contractClient.address}
+          onClose={() => setContractClient(undefined)}
+          onSaved={(previous, saved) => {
+            setLoaded((current) =>
+              current?.id === previous.id && current.updatedAt === previous.updatedAt
+                ? { id: saved.id, updatedAt: saved.updatedAt }
+                : current,
+            );
+          }}
         />
       )}
       {paywall && (

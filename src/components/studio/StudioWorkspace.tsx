@@ -1,22 +1,18 @@
 "use client";
 
-import { workspaceStorageKey } from "@/lib/offline/workspace-storage";
-
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowUpRight, Briefcase, ClipboardList, IdCard, Network } from "@/components/ui/icons";
+import { ArrowUpRight, Briefcase, IdCard, Network } from "@/components/ui/icons";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { useSearchParams } from "next/navigation";
+import { ClientAgenda } from "./ClientAgenda";
+import { useState } from "react";
+import { Card, EmptyState, Select } from "@/components/ui";
 import { loadCustomFeeRates } from "@/lib/offline/fee-rates";
 import { getStudioProfile } from "@/lib/offline/profile";
-import {
-  CHECKLIST_GROUPS,
-  EXPEDIENTE_CHECKLIST_KEY,
-  checklistProgress,
-  parseChecklist,
-  serializeChecklist,
-  type CheckedItems,
-} from "@/lib/studio/checklist";
+import { ProjectChecklist } from "@/components/metrados/ProjectChecklist";
+import { useProjects } from "@/lib/offline/hooks";
+import { useActiveProject } from "@/lib/projects/active-project";
+import { useLegacyChecklistMigration } from "@/lib/studio/use-checklist-migration";
 
 const tools = [
   {
@@ -36,7 +32,14 @@ const tools = [
 ] as const;
 
 export function StudioWorkspace() {
-  const [checked, setChecked] = useState<CheckedItems>(() => new Set());
+  const projects = useProjects();
+  const clientQuery = useSearchParams().get("cliente") ?? "";
+  const active = useActiveProject();
+  const [selectedId, setSelectedId] = useState<string>();
+  useLegacyChecklistMigration(projects?.length);
+  const activeProjects = projects?.filter(({ status }) => status === "activo") ?? [];
+  const project =
+    activeProjects.find(({ id }) => id === (selectedId ?? active?.id)) ?? activeProjects[0];
   const studio = useLiveQuery(async () => {
     try {
       const [profile, customRates] = await Promise.all([getStudioProfile(), loadCustomFeeRates()]);
@@ -45,27 +48,6 @@ export function StudioWorkspace() {
       return null;
     }
   }, []);
-
-  useEffect(() => {
-    try {
-      setChecked(
-        parseChecklist(localStorage.getItem(workspaceStorageKey(EXPEDIENTE_CHECKLIST_KEY))),
-      );
-    } catch {
-      // La lista se puede usar durante la visita aunque el almacenamiento esté bloqueado.
-    }
-  }, []);
-
-  function updateChecklist(next: CheckedItems) {
-    setChecked(next);
-    try {
-      localStorage.setItem(workspaceStorageKey(EXPEDIENTE_CHECKLIST_KEY), serializeChecklist(next));
-    } catch {
-      // Las marcas siguen disponibles mientras la página esté abierta.
-    }
-  }
-
-  const progress = checklistProgress(checked);
 
   return (
     <div className="studio-page">
@@ -78,6 +60,7 @@ export function StudioWorkspace() {
       </header>
 
       <div className="studio-grid">
+        <ClientAgenda key={clientQuery} initialQuery={clientQuery} projects={projects} />
         {tools.map(({ href, title, description, icon: Icon, family }) => (
           <Link
             key={href}
@@ -96,62 +79,33 @@ export function StudioWorkspace() {
           </Link>
         ))}
 
-        <Card
-          className="surface-card studio-card studio-checklist"
-          aria-labelledby="studio-checklist-title"
-        >
-          <div className="studio-card-heading" data-family="salvia">
-            <span className="tile-icon" aria-hidden="true">
-              <ClipboardList size={20} weight="duotone" />
-            </span>
-            <h2 id="studio-checklist-title">Checklist de Expediente RNE</h2>
-          </div>
-          <div className="studio-checklist-summary">
-            <span>
-              {progress.completed} de {progress.total} verificados
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={progress.completed === 0}
-              onClick={() => updateChecklist(new Set())}
-            >
-              Reiniciar
-            </Button>
-          </div>
-          <progress
-            value={progress.completed}
-            max={progress.total}
-            aria-label="Progreso total del expediente RNE"
-          />
-
-          {CHECKLIST_GROUPS.map(({ name, code, items }) => {
-            const group = checklistProgress(checked, items);
-            return (
-              <fieldset key={name} className="studio-checklist-group">
-                <legend>{name}</legend>
-                <p className="muted small">
-                  {code} · {group.completed} de {group.total} verificados
-                </p>
-                {items.map(({ id, label }) => (
-                  <label className="studio-checklist-item" key={id}>
-                    <input
-                      type="checkbox"
-                      checked={checked.has(id)}
-                      onChange={(event) => {
-                        const next = new Set(checked);
-                        if (event.target.checked) next.add(id);
-                        else next.delete(id);
-                        updateChecklist(next);
-                      }}
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </fieldset>
-            );
-          })}
-        </Card>
+        <div className="studio-card project-studio-expediente">
+          {projects === undefined ? (
+            <p className="muted small" role="status">
+              Cargando proyectos…
+            </p>
+          ) : project ? (
+            <>
+              <Select
+                label="Proyecto"
+                options={activeProjects.map(({ id, name }) => ({ value: id, label: name }))}
+                value={project.id}
+                onChange={(event) => setSelectedId(event.target.value)}
+              />
+              <ProjectChecklist key={project.id} projectId={project.id} />
+            </>
+          ) : (
+            <EmptyState
+              title="Aún no tienes proyectos activos"
+              description="Crea un proyecto para organizar su checklist del expediente."
+              action={
+                <Link className="btn btn-primary" href="/metrados">
+                  Ir a Proyectos
+                </Link>
+              }
+            />
+          )}
+        </div>
 
         <Card
           className="surface-card studio-card studio-identity"

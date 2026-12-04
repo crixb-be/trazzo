@@ -97,6 +97,10 @@
   margin-bottom: var(--space-4);
 }
 
+.welcome-guide .usage-profile {
+  margin-block: var(--space-3);
+}
+
 .welcome-guide-header {
   display: flex;
   align-items: center;

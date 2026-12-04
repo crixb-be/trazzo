@@ -1,23 +1,24 @@
 "use client";
 import { useState } from "react";
 import { db } from "@/lib/offline/db";
-import { saveTakeoff } from "@/lib/offline/repositories";
-import { MATERIALS } from "@/data/seed-rne";
+import { saveRecipeTakeoffs } from "@/lib/offline/budgets";
+import { recipeBudgetUnit } from "@/data/apu-defaults";
 import { PARTIDAS } from "@/data/partidas";
-import { DEFAULT_SLAB_THICKNESS_CM, recipePart, roomPartTakeoffs } from "@/lib/calculators/room";
+import { DEFAULT_SLAB_THICKNESS_CM, recipePart } from "@/lib/calculators/room";
 import { NumberField } from "@/components/ui";
 import { SlabThicknessField } from "./SlabThicknessField";
 export function TakeoffExtras({ projectId }: { projectId: string }) {
-  const [area, setArea] = useState(10),
+  const [metrado, setMetrado] = useState(10),
     [recipe, setRecipe] = useState(0),
     [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [slabThicknessCm, setSlabThicknessCm] = useState<number>(DEFAULT_SLAB_THICKNESS_CM);
   const selected = PARTIDAS[recipe];
+  const unit = recipeBudgetUnit(selected.id);
   // Same validation as when adding: an invalid area or thickness disables the button.
   let recipeError = "";
   try {
-    recipePart(selected, area, slabThicknessCm);
+    recipePart(selected, metrado, slabThicknessCm);
   } catch (cause) {
     recipeError = cause instanceof Error ? cause.message : "Revisa los datos de la receta.";
   }
@@ -25,10 +26,7 @@ export function TakeoffExtras({ projectId }: { projectId: string }) {
     if (!db || busy || recipeError) return;
     setBusy(true);
     try {
-      const rows = roomPartTakeoffs(recipePart(selected, area, slabThicknessCm), MATERIALS);
-      await db.transaction("rw", [db.takeoffs, db.outbox], async () => {
-        for (const row of rows) await saveTakeoff({ ...row, projectId });
-      });
+      await saveRecipeTakeoffs(projectId, [recipePart(selected, metrado, slabThicknessCm)]);
       setNotice("Receta agregada. Ajusta rendimientos específicos en Calculadoras → Materiales.");
     } catch {
       setNotice("No se pudo agregar la receta.");
@@ -54,10 +52,10 @@ export function TakeoffExtras({ projectId }: { projectId: string }) {
         </select>
       </label>
       <NumberField
-        label="Área de partida"
-        unit="m²"
-        value={Number.isFinite(area) ? area : null}
-        onValueChange={(v) => setArea(v ?? NaN)}
+        label="Metrado de la partida"
+        unit={unit}
+        value={Number.isFinite(metrado) ? metrado : null}
+        onValueChange={(v) => setMetrado(v ?? NaN)}
       />
       {selected.id === "contrapiso" && (
         <SlabThicknessField value={slabThicknessCm} onChange={setSlabThicknessCm} />

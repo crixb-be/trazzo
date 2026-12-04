@@ -5,26 +5,37 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button, Card, NumberField } from "@/components/ui";
 import type { Project, Takeoff } from "@/lib/offline/db";
+import { useProjectChecklist, useProjectDocumentCount } from "@/lib/offline/hooks";
+import { checklistProgress } from "@/lib/studio/checklist";
 import { saveProject } from "@/lib/offline/repositories";
+import type { BudgetResult } from "@/lib/calculators/budget";
+import { formatPen } from "@/lib/calculators/fees";
 import { projectIndicators } from "@/lib/projects/indicators";
 import { ProjectStageStepper } from "./ProjectStageStepper";
 
 export function ProjectOverview({
   project,
   takeoffs,
+  budget,
   takeoffsHref,
+  expedienteHref,
   onEdit,
 }: {
   project: Project;
   takeoffs: Takeoff[];
+  budget: BudgetResult | null;
   takeoffsHref: string;
+  expedienteHref: string;
   onEdit: () => void;
 }) {
   const [area, setArea] = useState<{ value: number | null; previous: string }>();
   const [status, setStatus] = useState("");
   const latest = useRef(0);
   const builtArea = area && area.previous === project.updatedAt ? area.value : project.builtArea;
-  const indicators = projectIndicators({ builtArea, takeoffs });
+  const indicators = projectIndicators({ builtArea, takeoffs, budget });
+  const checklist = useProjectChecklist(project.id);
+  const documents = useProjectDocumentCount(project.id);
+  const progress = checklistProgress(checklist?.checked ?? {});
 
   async function changeArea(value: number | null, empty: boolean) {
     const request = ++latest.current;
@@ -85,16 +96,14 @@ export function ProjectOverview({
             </div>
             <div>
               <dt>Costo total estimado</dt>
-              <dd>
-                {indicators.total === null ? "Sin partidas" : `S/ ${indicators.total.toFixed(2)}`}
-              </dd>
+              <dd>{indicators.total === null ? "Sin partidas" : formatPen(indicators.total)}</dd>
             </div>
             <div>
               <dt>Ratio S/ por m²</dt>
               <dd>
                 {indicators.costPerSquareMeter === null
                   ? "Por calcular"
-                  : `S/ ${indicators.costPerSquareMeter.toFixed(2)}`}
+                  : formatPen(indicators.costPerSquareMeter)}
               </dd>
             </div>
             <div>
@@ -113,8 +122,18 @@ export function ProjectOverview({
               <Link href={takeoffsHref}>Ir a Metrados</Link>
             </p>
           )}
+          {checklist !== undefined && documents !== undefined && (
+            <p className="small">
+              <Link href={expedienteHref}>
+                Expediente: {progress.completed} de {progress.total} verificados · {documents}{" "}
+                {documents === 1 ? "documento" : "documentos"}
+              </Link>
+            </p>
+          )}
           <p className="muted small">
-            Estimación referencial · materiales a precios Lima 2026, sin mano de obra
+            {budget && budget.totals.labor > 0
+              ? "Incluye mano de obra, GG y utilidad referenciales."
+              : "Completa el APU en Metrados y presupuesto para incluir la mano de obra."}
           </p>
         </Card>
       </div>

@@ -43,6 +43,12 @@ export async function saveProject(
       typology: input.typology ?? previous?.typology ?? "",
       status: input.status ?? previous?.status ?? "activo",
       client: input.client ?? previous?.client ?? "",
+      clientId:
+        "clientId" in input
+          ? input.clientId
+          : input.client === undefined || input.client === previous?.client
+            ? previous?.clientId
+            : undefined,
       builtArea: input.builtArea === undefined ? (previous?.builtArea ?? null) : input.builtArea,
       id: previous?.id ?? createLocalUuid(),
       updatedAt: nextUpdatedAt(previous?.updatedAt),
@@ -68,6 +74,9 @@ export async function deleteProject(id: string): Promise<void> {
       localDb.project_notes,
       localDb.project_links,
       localDb.project_photos,
+      localDb.budgets,
+      localDb.checklists,
+      localDb.documents,
     ],
     async () => {
       const project = await localDb.projects.get(id);
@@ -79,7 +88,30 @@ export async function deleteProject(id: string): Promise<void> {
       await localDb.project_photos.where("projectId").equals(id).delete();
       const takeoffs = await localDb.takeoffs.where("projectId").equals(id).toArray();
       await localDb.takeoffs.bulkDelete(takeoffs.map((takeoff) => takeoff.id));
-      await enqueue("projects", "delete", { id }, nextUpdatedAt(project.updatedAt));
+      await localDb.documents
+        .where("projectId")
+        .equals(id)
+        .and((row) => row.scope === "project")
+        .delete();
+      const [budget, checklist] = await Promise.all([
+        localDb.budgets.get({ projectId: id }),
+        localDb.checklists.get({ projectId: id }),
+      ]);
+      const lastEdit = Math.max(
+        Date.parse(project.updatedAt) || 0,
+        Date.parse(budget?.updatedAt ?? "") || 0,
+        Date.parse(checklist?.updatedAt ?? "") || 0,
+      );
+      const deletedAt = nextUpdatedAt(new Date(lastEdit).toISOString());
+      if (budget) {
+        await localDb.budgets.delete(budget.id);
+        await enqueue("budgets", "delete", { id: budget.id, projectId: id }, deletedAt);
+      }
+      if (checklist) {
+        await localDb.checklists.delete(checklist.id);
+        await enqueue("checklists", "delete", { id: checklist.id, projectId: id }, deletedAt);
+      }
+      await enqueue("projects", "delete", { id }, deletedAt);
     },
   );
   scheduleSync();

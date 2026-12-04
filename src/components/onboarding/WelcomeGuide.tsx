@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "@/components/ui/icons";
 import { Button, Card } from "@/components/ui";
+import { UsageProfileSettings } from "@/components/ui/UsageProfileSettings";
 import { ONBOARDING_KEY, parseOnboarding } from "@/lib/onboarding/onboarding";
 
 const SEEN_KEY = "trazzo_onboarding_v1_seen";
@@ -106,6 +107,7 @@ export function WelcomeGuide() {
         {steps[step].title}
       </h2>
       <p>{steps[step].description}</p>
+      {step === 0 && <UsageProfileSettings />}
       <div className="inline-actions">
         <Button variant="ghost" size="sm" onClick={dismiss}>
           Saltar guía

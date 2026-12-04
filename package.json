@@ -38,6 +38,7 @@
     "clsx": "^2.1.1",
     "dexie": "^4.2.0",
     "dexie-react-hooks": "^1.1.7",
+    "exceljs": "^4.4.0",
     "jspdf": "^3.0.2",
     "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.468.0",

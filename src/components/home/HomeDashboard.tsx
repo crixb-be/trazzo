@@ -3,44 +3,29 @@
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Compass, FolderOpen, Sparkles, Plus } from "@/components/ui/icons";
 import { ProjectStageStepper } from "@/components/metrados/ProjectStageStepper";
-import { disciplineVisual, HOME_SHORTCUTS } from "./tool-visuals";
+import { homeShortcuts } from "./tool-visuals";
+import { useDisplay } from "@/lib/ui/use-display";
+import { SampleProjectButton } from "@/components/metrados/SampleProjectButton";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { GlobalSearch, Badge } from "@/components/ui";
-import { RNE_CARDS, type RneCategory } from "@/data/seed-rne";
+import { RNE_CARDS } from "@/data/seed-rne";
 import { db } from "@/lib/offline/db";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useCards, useProjects } from "@/lib/offline/hooks";
 import { useLibraryActivity } from "@/lib/offline/library";
 import { projectTypologyLabel } from "@/lib/projects/labels";
-const categories: Array<{ name: RneCategory; label: string }> = [
-  { name: "Accesibilidad", label: "Accesibi\u00ADlidad" },
-  { name: "Circulación", label: "Circulación" },
-  { name: "Seguridad", label: "Seguridad" },
-  { name: "Sanitarias", label: "Sanitarias" },
-  { name: "Estacionamientos", label: "Estaciona\u00ADmientos" },
-  { name: "Salud", label: "Salud" },
-  { name: "Educación", label: "Educación" },
-  { name: "Servicios Comunales", label: "Servicios Comunales" },
-];
 
 /** Frequent field searches; each chip fills the search box. */
 const QUICK_SEARCHES = ["garganta", "alféizar", "cochera", "A.120"];
 
-function plural(count: number, one: string, many: string): string {
-  return count + " " + (count === 1 ? one : many);
-}
-
 export function HomeDashboard() {
+  const { usageProfile } = useDisplay();
   const cards = useCards();
   const projects = useProjects();
   const [quickQuery, setQuickQuery] = useState("");
 
   const library = cards.length ? cards : RNE_CARDS;
-  const categoryCounts = new Map<RneCategory, number>();
-  for (const category of categories) categoryCounts.set(category.name, 0);
-  for (const card of library)
-    categoryCounts.set(card.category, (categoryCounts.get(card.category) ?? 0) + 1);
 
   const activity = useLibraryActivity();
   const recentCards = activity
@@ -74,7 +59,11 @@ export function HomeDashboard() {
     <div className="home-dashboard home-layout">
       <section className="home-command" aria-labelledby="home-title">
         <div className="home-hero-copy">
-          <p className="home-command-kicker">Del estudio a la obra</p>
+          <p className="home-command-kicker">
+            {usageProfile === "estudiante"
+              ? "Para tus entregas y prácticas"
+              : "Del estudio a la obra"}
+          </p>
           <h1 className="page-title" id="home-title">
             Herramientas de obra
           </h1>
@@ -104,7 +93,7 @@ export function HomeDashboard() {
       </section>
 
       <nav className="home-bento" aria-label="Accesos directos">
-        {HOME_SHORTCUTS.map(({ href, title, detail, icon: Icon, family }) => (
+        {homeShortcuts(usageProfile).map(({ href, title, detail, icon: Icon, family }) => (
           <Link className="bento-tile" href={href} key={href} data-family={family}>
             <span className="bento-icon" aria-hidden="true">
               <Icon size={22} weight="duotone" />
@@ -136,78 +125,81 @@ export function HomeDashboard() {
             <Link className="btn" href="/normativa">
               <BookOpen size={15} aria-hidden="true" /> Explorar normativa
             </Link>
+            <SampleProjectButton />
           </div>
         </section>
       ) : (
         <>
-          <section className="dashboard-section dashboard-panel home-focus">
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">Proyecto en curso</div>
+          {(usageProfile === "profesional" || Boolean(projects?.length)) && (
+            <section className="dashboard-section dashboard-panel home-focus">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">Proyecto en curso</div>
+                  {focusProject ? (
+                    <h2>
+                      <Link href={`/metrados?project=${focusProject.id}`}>{focusProject.name}</Link>
+                    </h2>
+                  ) : (
+                    <h2>Tu trabajo local</h2>
+                  )}
+                  {focusProject && (
+                    <small className="muted">
+                      {focusProject.location || "Sin ubicación"} ·{" "}
+                      {projectTypologyLabel(focusProject.typology) || "Sin tipología"}
+                    </small>
+                  )}
+                </div>
                 {focusProject ? (
-                  <h2>
-                    <Link href={`/metrados?project=${focusProject.id}`}>{focusProject.name}</Link>
-                  </h2>
+                  <span className="home-focus-total mono">
+                    {takeoffStats
+                      ? "S/ " + (takeoffStats.totals.get(focusProject.id) ?? 0).toFixed(2)
+                      : "…"}
+                  </span>
                 ) : (
-                  <h2>Tu trabajo local</h2>
-                )}
-                {focusProject && (
-                  <small className="muted">
-                    {focusProject.location || "Sin ubicación"} ·{" "}
-                    {projectTypologyLabel(focusProject.typology) || "Sin tipología"}
-                  </small>
+                  <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
+                    <ArrowUpRight size={17} />
+                  </Link>
                 )}
               </div>
-              {focusProject ? (
-                <span className="home-focus-total mono">
-                  {takeoffStats
-                    ? "S/ " + (takeoffStats.totals.get(focusProject.id) ?? 0).toFixed(2)
-                    : "…"}
-                </span>
-              ) : (
-                <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
-                  <ArrowUpRight size={17} />
-                </Link>
-              )}
-            </div>
-            {projects === undefined ? (
-              <LoadingState label="Cargando proyectos…" />
-            ) : !focusProject ? (
-              <div className="panel-empty panel-empty-action">
-                <span className="muted small">
-                  Aún no hay proyectos. Se guardan primero en este dispositivo.
-                </span>
-                <Link className="btn btn-sm" href="/metrados">
-                  <Plus size={14} aria-hidden="true" /> Nuevo proyecto
-                </Link>
-              </div>
-            ) : (
-              <>
-                <ProjectStageStepper
-                  compact
-                  projectId={focusProject.id}
-                  takeoffsCount={takeoffStats?.counts.get(focusProject.id) ?? 0}
-                />
-                <div className="home-focus-others">
-                  {otherProjects.map((project) => (
-                    <Link
-                      href={`/metrados?project=${project.id}`}
-                      key={project.id}
-                      className="project-chip"
-                    >
-                      <FolderOpen size={15} aria-hidden="true" />
-                      <span>{project.name}</span>
-                    </Link>
-                  ))}
-                  <Link className="source-link" href="/metrados">
-                    {allActive.length > 1
-                      ? "Ver los " + allActive.length + " proyectos"
-                      : "Ver proyectos"}
+              {projects === undefined ? (
+                <LoadingState label="Cargando proyectos…" />
+              ) : !focusProject ? (
+                <div className="panel-empty panel-empty-action">
+                  <span className="muted small">
+                    Aún no hay proyectos. Se guardan primero en este dispositivo.
+                  </span>
+                  <Link className="btn btn-sm" href="/metrados">
+                    <Plus size={14} aria-hidden="true" /> Nuevo proyecto
                   </Link>
                 </div>
-              </>
-            )}
-          </section>
+              ) : (
+                <>
+                  <ProjectStageStepper
+                    compact
+                    projectId={focusProject.id}
+                    takeoffsCount={takeoffStats?.counts.get(focusProject.id) ?? 0}
+                  />
+                  <div className="home-focus-others">
+                    {otherProjects.map((project) => (
+                      <Link
+                        href={`/metrados?project=${project.id}`}
+                        key={project.id}
+                        className="project-chip"
+                      >
+                        <FolderOpen size={15} aria-hidden="true" />
+                        <span>{project.name}</span>
+                      </Link>
+                    ))}
+                    <Link className="source-link" href="/metrados">
+                      {allActive.length > 1
+                        ? "Ver los " + allActive.length + " proyectos"
+                        : "Ver proyectos"}
+                    </Link>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
           {recentCards.length > 0 && (
             <section className="dashboard-section home-recent">
@@ -268,44 +260,6 @@ export function HomeDashboard() {
               {question}
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="dashboard-section">
-        <div className="section-heading">
-          <div>
-            <div className="eyebrow">Biblioteca local</div>
-            <h2>Normas por disciplina</h2>
-          </div>
-          <Link className="source-link" href="/normativa">
-            Ver normativa
-          </Link>
-        </div>
-        <div className="category-grid">
-          {categories.map((category) => {
-            const count = categoryCounts.get(category.name) ?? 0;
-            const { icon: Icon, family } = disciplineVisual(category.name);
-            return (
-              <Link
-                className="discipline-card"
-                href={
-                  category.name === "Educación"
-                    ? "/normativa?sector=educacion"
-                    : "/normativa?cat=" + encodeURIComponent(category.name)
-                }
-                key={category.name}
-                data-family={family}
-              >
-                <span className="discipline-icon" aria-hidden="true">
-                  <Icon size={18} weight="duotone" />
-                </span>
-                <span className="discipline-copy">
-                  <span className="discipline-name">{category.label}</span>
-                  <span className="count-pill">{plural(count, "ficha", "fichas")}</span>
-                </span>
-              </Link>
-            );
-          })}
         </div>
       </section>
     </div>
