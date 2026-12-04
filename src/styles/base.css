@@ -197,17 +197,6 @@ button {
   color: var(--accent);
   font-size: var(--text-xs);
 }
-.status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-.status.offline {
-  color: var(--danger);
-}
 .dot {
   width: 7px;
   height: 7px;
@@ -534,9 +523,6 @@ textarea:focus {
   }
   .header-actions {
     gap: 5px;
-  }
-  .status {
-    font-size: 0;
   }
   .page-content {
     padding: 26px 16px 92px;

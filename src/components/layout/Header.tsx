@@ -7,7 +7,8 @@ import { handleSearchShortcut } from "@/lib/ui/search-shortcut";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { GlobalSearch, OfflineBadge, ThemeToggle } from "@/components/ui";
+import { GlobalSearch } from "@/components/ui";
+import { useSyncStatus } from "@/lib/offline/hooks";
 import { clearActiveProject, useActiveProject } from "@/lib/projects/active-project";
 import { useAccountAvatar } from "@/lib/account/use-account-avatar";
 
@@ -42,6 +43,10 @@ export function Header() {
   // Own photo (synced from profiles) first; the sign-in provider's photo as fallback.
   const avatar = useAccountAvatar();
   const activeProject = useActiveProject();
+  // Presence dot next to the avatar: green when the device has a connection.
+  const sync = useSyncStatus();
+  const presence = sync.online ? "En línea" : "Sin conexión";
+  const presenceTitle = sync.lastSync ? presence + " · " + sync.lastSync : presence;
 
   useEffect(() => setPortalTarget(document.body), []);
 
@@ -111,8 +116,6 @@ export function Header() {
         </div>
       )}
       <div className="header-actions">
-        <OfflineBadge />
-        <ThemeToggle />
         <Link
           className="icon-btn header-assistant"
           href="/asistente"
@@ -122,21 +125,28 @@ export function Header() {
         >
           <Sparkles size={17} aria-hidden="true" />
         </Link>
-        <Link
-          className={accountActive ? "account-avatar active" : "account-avatar"}
-          href="/cuenta"
-          aria-label="Abrir cuenta y planes"
-          title="Cuenta"
-          aria-current={accountActive ? "page" : undefined}
-        >
-          {avatar.src ? (
-            // Own photo: a resized data URL. Provider photo: Google's CDN, sent without referrer.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar.src} alt="" referrerPolicy="no-referrer" />
-          ) : (
-            <UserRound size={17} aria-hidden="true" />
-          )}
-        </Link>
+        <span className="account-presence">
+          <Link
+            className={accountActive ? "account-avatar active" : "account-avatar"}
+            href="/cuenta"
+            aria-label={"Abrir cuenta y planes. " + presence}
+            title={"Cuenta · " + presenceTitle}
+            aria-current={accountActive ? "page" : undefined}
+          >
+            {avatar.src ? (
+              // Own photo: a resized data URL. Provider photo: Google's CDN, sent without referrer.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar.src} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <UserRound size={17} aria-hidden="true" />
+            )}
+          </Link>
+          <span
+            className={"presence-dot " + (sync.online ? "is-online" : "is-offline")}
+            aria-hidden="true"
+            title={presenceTitle}
+          />
+        </span>
       </div>
 
       {searchOpen &&

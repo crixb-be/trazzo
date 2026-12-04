@@ -724,9 +724,6 @@
 .diagram-scale-bar {
   pointer-events: none;
 }
-.status.online {
-  color: var(--ok);
-}
 .global-search-inline {
   max-width: none;
   width: 100%;
