@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { CheckCircle2, Info, XCircle } from "lucide-react";
 import type { CalcCheck } from "@/lib/calculators/types";
+import { formatMeterValue } from "@/lib/ui/format";
 
 export interface CheckListProps {
   checks: CalcCheck[];
 }
 
 /** Formats check values without floating-point noise (0.18000000000000002 → 0.18). */
-function formatValue(value: number | string): string {
-  return typeof value === "number" ? String(Number(value.toFixed(3))) : String(value);
+function formatValue(value: number | string, unit?: CalcCheck["unit"]): string {
+  if (typeof value === "string") return value;
+  return unit === "m" ? formatMeterValue(value) : String(Number(value.toFixed(3)));
 }
 
 function referenceHref(reference: string): string {
@@ -40,8 +42,8 @@ export function CheckList({ checks }: CheckListProps) {
             <br />
             <span className="muted small mono">
               {check.informational
-                ? formatValue(check.value)
-                : `valor ${formatValue(check.value)} · límite ${formatValue(check.limit)}`}
+                ? formatValue(check.value, check.unit)
+                : `valor ${formatValue(check.value, check.unit)} · límite ${formatValue(check.limit, check.unit)}`}
               {" · "}
               <Link href={referenceHref(check.ref)}>{check.ref}</Link>
             </span>

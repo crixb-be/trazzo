@@ -1,8 +1,28 @@
+import type { FieldExtraTool } from "./field-extra";
+
+export type RneTool = "aforo" | "sanitarios" | "luz" | "parking";
+
+export type CalculatorTab =
+  | FieldExtraTool
+  | RneTool
+  | "cabida"
+  | "utilidades"
+  | "materiales"
+  | "escaleras"
+  | "rampas"
+  | "agua"
+  | "pozos"
+  | "evacuacion"
+  | "salud-nts113"
+  | "comunales-a090"
+  | "educacion";
+
 /** A single normative validation shown alongside a calculator result. */
 export interface CalcCheck {
   label: string;
   pass: boolean;
   informational?: boolean;
+  unit?: "m";
   value: number | string;
   limit: number | string;
   ref: string;

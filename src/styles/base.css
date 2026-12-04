@@ -2,23 +2,27 @@
 * {
   box-sizing: border-box;
 }
+html {
+  font-variant-numeric: tabular-nums;
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 button,
 input,
 select,
 textarea {
   font: inherit;
+  font-variant-numeric: inherit;
 }
 button {
   cursor: pointer;
 }
 .mono {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-numeric);
 }
 .muted {
   color: var(--muted);
@@ -158,7 +162,8 @@ button {
   font-size: var(--text-sm);
 }
 .search-box kbd {
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   border: 1px solid var(--border);
   padding: 3px 6px;
   border-radius: 4px;
@@ -234,7 +239,8 @@ button {
 }
 .eyebrow {
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -268,7 +274,8 @@ button {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .stat {
-  font: 26px "JetBrains Mono";
+  font-size: 26px;
+  font-family: var(--font-numeric);
   margin: 8px 0;
 }
 .label {
@@ -386,7 +393,8 @@ textarea:focus {
 }
 .data-table th {
   color: var(--muted);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   text-transform: uppercase;
 }
 .diagram-frame {
@@ -398,7 +406,8 @@ textarea:focus {
 .diagram-label {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
-  font: 10px "JetBrains Mono";
+  font-size: 10px;
+  font-family: var(--font-numeric);
   color: var(--muted);
   display: flex;
   justify-content: space-between;
@@ -436,7 +445,8 @@ textarea:focus {
   align-items: flex-start;
 }
 .norm-code {
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   color: var(--accent);
   min-width: 48px;
 }
@@ -507,7 +517,8 @@ textarea:focus {
   gap: var(--space-3);
 }
 .price {
-  font: 24px "JetBrains Mono";
+  font-size: 24px;
+  font-family: var(--font-numeric);
 }
 @media (max-width: 800px) {
   .sidebar {

@@ -254,12 +254,14 @@ export function MatrixWorkspace() {
 
   return (
     <div className="matrix-workspace">
-      <div className="eyebrow">Programa / Anteproyecto</div>
-      <h1 className="page-title">Matriz de relaciones</h1>
-      <p className="lead">
-        Necesaria vale 4, Deseable vale 2 y vacío vale 0; la sumatoria y el rango orientan la
-        diagramación, no son una planta.
-      </p>
+      <header className="page-intro">
+        <div className="eyebrow">Programa / Anteproyecto</div>
+        <h1 className="page-title">Matriz de relaciones</h1>
+        <p className="lead">
+          Necesaria vale 4, Deseable vale 2 y vacío vale 0; la sumatoria y el rango orientan la
+          diagramación, no son una planta.
+        </p>
+      </header>
       <p className="matrix-notice muted small" role="status">
         {notice}
       </p>
@@ -441,6 +443,9 @@ export function MatrixWorkspace() {
 
         <section className="matrix-plate-panel" aria-label="Lámina de relaciones">
           <p className="matrix-plate-hint">Toca un rombo para alternar 4 → 2 → vacío</p>
+          <p className="matrix-plate-hint matrix-plate-swipe">
+            Desliza para ver la lámina completa →
+          </p>
           <div className="matrix-plate-scroll diagram-scope matrix-workspace">
             <RelationPlate
               matrix={matrix}

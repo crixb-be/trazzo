@@ -334,9 +334,8 @@ textarea.input {
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
-  font:
-    calc(12px * var(--font-scale)) "JetBrains Mono",
-    monospace;
+  font-size: calc(12px * var(--font-scale));
+  font-family: var(--font-numeric);
 }
 .quick-chip[aria-pressed="true"] {
   color: var(--accent);
@@ -471,9 +470,9 @@ textarea.input {
   overflow-wrap: anywhere;
 }
 
-/* Disciplines: name on the left, the count in its own pill on the right. */
-.category-grid {
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+/* Disciplines use four equal columns across the dashboard. */
+.home-dashboard .category-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .discipline-card {
@@ -704,9 +703,8 @@ textarea.input {
   margin-bottom: 14px;
   padding: 0;
   color: var(--accent);
-  font:
-    calc(11px * var(--font-scale)) "JetBrains Mono",
-    monospace;
+  font-size: calc(11px * var(--font-scale));
+  font-family: var(--font-numeric);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1021,15 +1019,6 @@ textarea.input {
     min-height: 118px;
     padding: 14px;
     gap: 12px;
-  }
-  .category-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-}
-@media (min-width: 480px) and (max-width: 640px) {
-  .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 340px) {

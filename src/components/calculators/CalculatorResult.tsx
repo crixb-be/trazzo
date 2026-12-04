@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import Link from "next/link";
+import { useContext, useEffect, useRef, useState } from "react";
+import { BookOpen, Check, Copy } from "lucide-react";
 import { Button, CheckList, Card, toast } from "@/components/ui";
 import { SaveToProject } from "@/components/ui/SaveToProject";
 import { ShareResult } from "@/components/ui/ShareResult";
-import type { CalcCheck } from "@/lib/calculators/types";
+import { RNE_WARNING, type CalcCheck } from "@/lib/calculators/types";
+import { cardForCalculator } from "@/lib/normativa/calculator-links";
 import { calculatorSheet } from "@/lib/share/result-sheet";
+import { CalculatorTabContext } from "./CalculatorTabContext";
 
 export function CopyResultButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -67,6 +70,9 @@ export function CalculatorResult({
   copyText: string;
   disclaimer?: string;
 }) {
+  const tab = useContext(CalculatorTabContext);
+  const card = tab ? cardForCalculator(tab) : null;
+  const visibleWarnings = warnings.filter((warning) => warning !== RNE_WARNING);
   const sheet = calculatorSheet({ eyebrow, main, details, checks, warnings, disclaimer });
   // The floating bar repeats the result card: it steps aside while that card is on
   // screen, so it never sits on top of the inputs next to the very same result.
@@ -95,7 +101,7 @@ export function CalculatorResult({
           <strong>{main}</strong>
           <small>{details}</small>
         </div>
-        <span>{warnings.length ? "Revisar condiciones" : "Ver comprobaciones abajo"}</span>
+        <span>{visibleWarnings.length ? "Revisar condiciones" : "Ver comprobaciones abajo"}</span>
       </div>
       <Card className="calculator-result">
         <span ref={probe} className="result-probe" aria-hidden="true" />
@@ -105,12 +111,17 @@ export function CalculatorResult({
         <strong className="result-main mono">{main}</strong>
         <p className="result-details">{details}</p>
         <CheckList checks={checks} />
-        {warnings.map((warning) => (
+        {visibleWarnings.map((warning) => (
           <p className="warning" key={warning}>
             {warning}
           </p>
         ))}
         <div className="calculator-result-actions">
+          {card && (
+            <Link href={"/normativa/" + card.slug} className="btn btn-sm">
+              <BookOpen size={14} aria-hidden="true" /> Ver ficha {card.normCode}
+            </Link>
+          )}
           <CopyResultButton text={copyText} />
           <SaveToProject sheet={sheet} />
           <ShareResult sheet={sheet} diagramScope=".calculator-visual" />

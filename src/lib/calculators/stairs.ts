@@ -86,6 +86,7 @@ export function computeStair(input: StairInput): CalcResult<StairValues> {
   const checks: CalcCheck[] = [
     {
       label: "Contrapaso ≤ 0.18 m",
+      unit: "m",
       pass: riserHeight <= 0.18 + 1e-9,
       value: riserHeight,
       limit: 0.18,
@@ -93,6 +94,7 @@ export function computeStair(input: StairInput): CalcResult<StairValues> {
     },
     {
       label: "Paso ≥ 0.25 m",
+      unit: "m",
       pass: tread >= 0.25 - 1e-9,
       value: tread,
       limit: 0.25,
@@ -100,6 +102,7 @@ export function computeStair(input: StairInput): CalcResult<StairValues> {
     },
     {
       label: "0.60 ≤ 2cp+p ≤ 0.64 m",
+      unit: "m",
       pass: blondel >= 0.6 - 1e-9 && blondel <= 0.64 + 1e-9,
       value: blondel,
       limit: "0.60–0.64",
@@ -114,6 +117,7 @@ export function computeStair(input: StairInput): CalcResult<StairValues> {
     },
     {
       label: "Ancho mínimo para " + use,
+      unit: "m",
       pass: width >= minimumWidth - 1e-9,
       value: width,
       limit: minimumWidth,

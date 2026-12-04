@@ -6,6 +6,7 @@ import { Button, EmptyState, Input, Select } from "@/components/ui";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Feedback";
 import type { Project, ProjectStatus } from "@/lib/offline/db";
+import { PROJECT_STATUSES, PROJECT_TYPOLOGIES } from "@/lib/projects/labels";
 
 export interface ProjectListProps {
   projects: Project[];
@@ -15,20 +16,6 @@ export interface ProjectListProps {
   onEdit: (project: Project) => void;
   onDelete: (project: Project) => void;
 }
-
-const typologies = [
-  { value: "vivienda", label: "Vivienda" },
-  { value: "multifamiliar", label: "Multifamiliar" },
-  { value: "comercio", label: "Comercio" },
-  { value: "oficinas", label: "Oficinas" },
-  { value: "educación", label: "Educación" },
-];
-
-const statuses: Array<{ value: ProjectStatus; label: string }> = [
-  { value: "activo", label: "Activo" },
-  { value: "pausado", label: "Pausado" },
-  { value: "cerrado", label: "Cerrado" },
-];
 
 export function ProjectList({
   projects,
@@ -181,13 +168,13 @@ export function ProjectDialog({
           label="Tipología"
           value={typology}
           onChange={(event) => setTypology(event.target.value)}
-          options={typologies}
+          options={PROJECT_TYPOLOGIES}
         />
         <Select
           label="Estado"
           value={status}
           onChange={(event) => setStatus(event.target.value as ProjectStatus)}
-          options={statuses}
+          options={PROJECT_STATUSES}
         />
         <div className="dialog-actions">
           <Button type="button" variant="ghost" onClick={onClose}>

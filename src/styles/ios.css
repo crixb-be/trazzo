@@ -294,7 +294,7 @@ html .badge-danger {
 /* ------------------------------------------------- notes without left rules */
 /* Disclaimers and highlighted values: a tinted rounded note. Warnings carry red
    text, so they sit on the plain surface where red keeps 4.5:1. */
-html :is(.warning, .calculator-disclaimer, .highlight-value) {
+html :is(.warning, .highlight-value) {
   border-left: 0;
   border-radius: 14px;
   padding: 12px 14px;

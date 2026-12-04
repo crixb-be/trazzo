@@ -1,8 +1,12 @@
 import type { PocketMeasure } from "@/data/medidas";
+import { formatNormValue } from "@/lib/ui/format";
 /** Dibujo propio: envolvente esquemática, no plano de distribución. */
 export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
   const { depth } = m;
-  const value = `${m.width} ${m.unit === "m²/persona" ? "m² por persona" : (m.unit ?? "m")}`;
+  const value = formatNormValue(
+    m.width,
+    m.unit === "m²/persona" ? "m² por persona" : (m.unit ?? "m"),
+  );
   if (m.diagram === "ratio") {
     return (
       <svg
@@ -72,7 +76,7 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
     <svg
       viewBox="0 0 300 280"
       role="img"
-      aria-label={`${m.title}: ${m.width} por ${depth} metros`}
+      aria-label={`${m.title}: ${m.width} por ${formatNormValue(depth, "m")}etros`}
       style={{ width: "100%", maxHeight: 240 }}
     >
       <g fill="none" stroke="currentColor" strokeWidth="2">
@@ -88,10 +92,10 @@ export function PocketDiagram({ measure: m }: { measure: PocketMeasure }) {
       </g>
       <g fill="currentColor" fontSize="14" textAnchor="middle">
         <text x="150" y="270">
-          {m.width} m
+          {formatNormValue(m.width, "m")}
         </text>
         <text x="265" y="125" transform="rotate(-90 265 125)">
-          {depth} m
+          {formatNormValue(depth, "m")}
         </text>
       </g>
     </svg>

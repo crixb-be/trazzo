@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "lucide-react";
+import { Calculator, ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Chip, NumberField, PaywallModal } from "@/components/ui";
@@ -9,10 +9,13 @@ import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { ShareResult } from "@/components/ui/ShareResult";
 import { RneDiagram, type DiagramOverrides } from "@/components/svg-diagrams";
 import { isVerifiedSource } from "@/data/rne/verification";
-import { RNE_CARDS, type RneCard } from "@/data/seed-rne";
+import { RNE_CARDS } from "@/data/seed-rne";
 import { useCard, useCards } from "@/lib/offline/hooks";
 import { canUseProCards } from "@/lib/plans/plans";
 import { cardSheet } from "@/lib/share/result-sheet";
+import { calculatorForCard } from "@/lib/normativa/calculator-links";
+import { displayCardTitle } from "@/lib/normativa/card-title";
+import { formatNormValue } from "@/lib/ui/format";
 import { paramMeta } from "@/lib/ui/param-labels";
 import { useCurrentPlan } from "@/lib/plans/use-current-plan";
 
@@ -38,6 +41,7 @@ export function NormativeDetail({ slug }: { slug: string }) {
   }, [slug]);
   if (!card) return <DetailState message="No encontramos esta ficha normativa." />;
 
+  const calculatorTab = calculatorForCard(card.slug);
   const hasAccess = canUseProCards(plan);
   const locked = card.is_pro && !hasAccess;
   const related = (allCards.length ? allCards : RNE_CARDS)
@@ -58,11 +62,11 @@ export function NormativeDetail({ slug }: { slug: string }) {
       </Link>
 
       <div className="detail-layout">
-        <section className="detail-visual">
-          <div className="diagram-plate">
-            <RneDiagram card={card} overrides={overrides} />
-          </div>
-          {card.svg_type !== "reference" && (
+        {card.svg_type !== "reference" && (
+          <section className="detail-visual">
+            <div className="diagram-plate">
+              <RneDiagram card={card} overrides={overrides} />
+            </div>
             <Card className="parameter-card">
               <button
                 className="parameter-toggle"
@@ -97,39 +101,37 @@ export function NormativeDetail({ slug }: { slug: string }) {
                 </div>
               )}
             </Card>
-          )}
-        </section>
+          </section>
+        )}
 
         <section className={"detail-copy " + (locked ? "detail-locked" : "")}>
           <div className="eyebrow">{card.category}</div>
           <div className="detail-reference mono">
             <span>{card.norm_code}</span>
             <span>{card.article}</span>
-            <span>{card.edition}</span>
           </div>
           <h1 className="page-title">{card.title}</h1>
           <Button onClick={() => void toggleFavorite(slug)}>
-            {" "}
             {activity.find((a) => a.slug === slug)?.favorite
               ? "Quitar favorito"
               : "Guardar favorito"}
           </Button>
-          <p className="small muted">
-            Resolución: {card.source_resolution ?? "Pendiente de contraste con fuente oficial"}
-          </p>
-          <div className="card-badges">
-            {card.is_pro && (
+          <div className="detail-source small muted">
+            <span>Fuente: {card.source_resolution || card.edition}</span>
+            <VerificationBadge source={card} />
+          </div>
+          {card.is_pro && (
+            <div className="card-badges">
               <Badge variant="pro">
                 <Lock size={12} /> Contenido Pro
               </Badge>
-            )}
-            <VerificationBadge source={card} />
-          </div>
+            </div>
+          )}
 
           <Card className="highlight-value">
             <span className="eyebrow">Valor mínimo referencial</span>
             <strong className="mono">
-              {locked ? "—" : (card.min_value ?? "—")} <small>{locked ? "" : card.unit}</small>
+              {locked || card.min_value === null ? "—" : formatNormValue(card.min_value, card.unit)}
             </strong>
           </Card>
 
@@ -170,8 +172,13 @@ export function NormativeDetail({ slug }: { slug: string }) {
           </div>
 
           <div className="detail-actions">
+            {calculatorTab && (
+              <Link href={"/calculadoras?tab=" + calculatorTab} className="btn btn-primary">
+                <Calculator size={16} aria-hidden="true" /> Calcular con esta norma
+              </Link>
+            )}
             <Button
-              variant="primary"
+              variant={calculatorTab ? "secondary" : "primary"}
               onClick={() =>
                 router.push(
                   "/asistente?q=" +
@@ -184,21 +191,23 @@ export function NormativeDetail({ slug }: { slug: string }) {
             {!locked && <ShareResult sheet={cardSheet(card)} diagramScope=".detail-layout" />}
           </div>
 
-          <section className="related-section">
-            <div className="eyebrow">Misma disciplina</div>
-            <div className="related-grid">
-              {related.map((relatedCard) => (
-                <Link
-                  href={"/normativa/" + relatedCard.slug}
-                  className="related-card"
-                  key={relatedCard.slug}
-                >
-                  <span className="mono">{relatedCard.norm_code}</span>
-                  <strong>{relatedCard.title}</strong>
-                </Link>
-              ))}
-            </div>
-          </section>
+          {related.length > 0 && (
+            <section className="related-section">
+              <div className="eyebrow">Misma disciplina</div>
+              <div className="related-grid">
+                {related.map((relatedCard) => (
+                  <Link
+                    href={"/normativa/" + relatedCard.slug}
+                    className="related-card"
+                    key={relatedCard.slug}
+                  >
+                    <span className="mono">{relatedCard.norm_code}</span>
+                    <strong>{displayCardTitle(relatedCard.title, relatedCard.category)}</strong>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </section>
       </div>
 

@@ -1,6 +1,7 @@
 import type { CalcCheck } from "@/lib/calculators/types";
 import { RNE_WARNING } from "@/lib/calculators/types";
 import type { RneCard } from "@/data/seed-rne";
+import { formatNormValue } from "@/lib/ui/format";
 
 /**
  * A one-page summary of a calculator result or an RNE card, laid out the same
@@ -84,7 +85,7 @@ export function cardSheet(card: RneCard): ResultSheet {
   if (card.min_value !== null) {
     rows.unshift({
       label: "Valor mínimo referencial",
-      value: (card.min_value + " " + card.unit).trim(),
+      value: formatNormValue(card.min_value, card.unit),
     });
   }
   const notes = [card.body, card.legal_note].filter((text) => text.trim().length > 0);

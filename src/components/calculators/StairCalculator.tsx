@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DoorOpen } from "lucide-react";
 import { Card, NumberField, Select } from "@/components/ui";
-import { DiagramFor } from "@/components/svg-diagrams";
+import { StairStep } from "@/components/svg-diagrams/StairStep";
 import { computeStair } from "@/lib/calculators/stairs";
 import { CalculatorResult } from "./CalculatorResult";
 
@@ -72,15 +72,13 @@ export function StairCalculator() {
         </div>
       </Card>
       <div className="calculator-visual">
-        <DiagramFor
-          type="stair-step"
-          params={{
-            risers: result.values.risers,
-            cp: result.values.riserHeight,
-            p: result.values.tread,
-            highlight: activeField ?? "",
-            width,
-          }}
+        <StairStep
+          risers={result.values.risers}
+          risersPerFlight={result.values.risersPerFlight}
+          cp={result.values.riserHeight}
+          p={result.values.tread}
+          highlight={activeField ?? ""}
+          width={width}
         />
         <CalculatorResult
           eyebrow="RESULTADO / A.010"

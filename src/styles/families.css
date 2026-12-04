@@ -71,7 +71,7 @@ html:not(.dark) {
   box-shadow: none;
 }
 
-/* Disciplinas: ícono en círculo, nombre y conteo apilados (caben en 5 columnas). */
+/* Disciplinas: ícono en círculo, nombre y conteo apilados. */
 .discipline-card[data-family] {
   justify-content: flex-start;
   gap: 12px;
@@ -247,4 +247,35 @@ html:not(.dark) {
 .avatar-preview .avatar-mark {
   width: 60%;
   height: 60%;
+}
+
+@media (max-width: 1023px) {
+  .home-dashboard .category-grid {
+    gap: 6px;
+  }
+  .discipline-card[data-family] {
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    gap: 5px;
+    text-align: center;
+  }
+  .discipline-card .discipline-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .discipline-copy {
+    width: 100%;
+    justify-items: center;
+  }
+  .discipline-card .discipline-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    min-height: 2.4em;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+  }
 }

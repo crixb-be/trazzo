@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { NumberField } from "@/components/ui";
 import { OCCUPANCY_USES, computeOccupancy } from "@/lib/calculators/occupancy";
 import { computeFixtures, type FixtureUse } from "@/lib/calculators/fixtures";
 import { computeDaylight } from "@/lib/calculators/daylight";
 import { accessibleParking } from "@/lib/calculators/accessible-parking";
 import { CalculatorResult } from "./CalculatorResult";
-export type RneTool = "aforo" | "sanitarios" | "luz" | "parking";
+import type { RneTool } from "@/lib/calculators/types";
 export function RneExtraCalculators({ tool }: { tool: RneTool }) {
   const [use, setUse] = useState<keyof typeof OCCUPANCY_USES>("oficina");
   const [area, setArea] = useState(95);
@@ -172,16 +171,11 @@ export function RneExtraCalculators({ tool }: { tool: RneTool }) {
         </>
       )}
       {tool === "parking" && (
-        <>
-          <NumberField
-            label="Total de estacionamientos"
-            value={parking}
-            onValueChange={(v) => setParking(v ?? NaN)}
-          />
-          <Link href="/normativa/estacionamiento-accesible">
-            Ver ficha de dimensiones y transferencia (por verificar)
-          </Link>
-        </>
+        <NumberField
+          label="Total de estacionamientos"
+          value={parking}
+          onValueChange={(v) => setParking(v ?? NaN)}
+        />
       )}
       {error ? (
         <p role="alert">{error}</p>

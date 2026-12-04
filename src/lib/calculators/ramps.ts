@@ -84,6 +84,7 @@ export function computeRamp(input: RampInput): CalcResult<RampValues> {
     },
     {
       label: "Ancho libre ≥ 1.00 m",
+      unit: "m",
       pass: width >= 1 - 1e-9,
       value: width,
       limit: 1,
@@ -91,6 +92,7 @@ export function computeRamp(input: RampInput): CalcResult<RampValues> {
     },
     {
       label: "Descanso entre tramos ≥ 1.50 m",
+      unit: "m",
       pass: landingsNeeded === 0 || runLength >= 1.5,
       value: landingsNeeded === 0 ? runLength : 1.5,
       limit: 1.5,

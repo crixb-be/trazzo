@@ -32,6 +32,7 @@ export function computeEvacuationWidth(input: EvacuationInput): CalcResult<Evacu
   const checks: CalcCheck[] = [
     {
       label: "Ancho calculado para " + input.element,
+      unit: "m",
       pass: width >= input.occupants * factor,
       value: width,
       limit: input.occupants * factor,
@@ -39,6 +40,7 @@ export function computeEvacuationWidth(input: EvacuationInput): CalcResult<Evacu
     },
     {
       label: "Ancho mínimo del elemento",
+      unit: "m",
       pass: width >= minimumWidth,
       value: width,
       limit: minimumWidth,

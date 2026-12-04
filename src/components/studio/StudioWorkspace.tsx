@@ -76,7 +76,7 @@ export function StudioWorkspace() {
 
   return (
     <div className="studio-page">
-      <header>
+      <header className="page-intro">
         <div className="eyebrow">Herramientas del estudio</div>
         <h1 className="page-title">Estudio profesional</h1>
         <p className="lead">

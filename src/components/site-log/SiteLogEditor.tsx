@@ -8,7 +8,13 @@ import { deleteSiteLog, saveSiteLog, type SiteLogDraft } from "@/lib/offline/sit
 import { getStudioProfile } from "@/lib/offline/profile";
 import { canExportPdf } from "@/lib/plans/plans";
 import { useCurrentPlan } from "@/lib/plans/use-current-plan";
-import { SITE_LOG_SECTIONS, SITE_LOG_TOPICS, VISIT_TYPES } from "@/lib/projects/site-log";
+import {
+  isSiteLogDraftEmpty,
+  SITE_LOG_FIELDS,
+  SITE_LOG_SECTIONS,
+  SITE_LOG_TOPICS,
+  VISIT_TYPES,
+} from "@/lib/projects/site-log";
 import {
   clearSiteLogDraft,
   readSiteLogDraft,
@@ -20,9 +26,9 @@ import { appendTranscript } from "@/lib/speech/dictation";
 import { DictationButton } from "./DictationButton";
 import { SiteLogPhotos } from "./SiteLogPhotos";
 
+const emptyDraftMessage = "Agrega un proyecto o al menos una nota antes de guardar.";
 const visitTypes = Object.keys(VISIT_TYPES) as SiteVisitType[];
 const topics = Object.keys(SITE_LOG_TOPICS) as SiteLogTopic[];
-const fields = Object.keys(SITE_LOG_SECTIONS) as Array<keyof typeof SITE_LOG_SECTIONS>;
 
 function newVisit(projectId: string | null): SiteLogDraft {
   return {
@@ -68,6 +74,7 @@ export function SiteLogEditor({
   const timer = useRef<number>(undefined);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [showEmptyError, setShowEmptyError] = useState(false);
   const latest =
     saved && (!log || Date.parse(saved.updatedAt) >= Date.parse(log.updatedAt)) ? saved : log;
   const draft = edit?.draft ?? latest ?? initial;
@@ -75,6 +82,7 @@ export function SiteLogEditor({
   const selectedProject = projects.find((project) => project.id === draft.projectId);
 
   function change(update: (previous: SiteLogDraft) => SiteLogDraft) {
+    setShowEmptyError(false);
     setEdit((current) => ({
       draft: update(current?.draft ?? draft),
       version: current ? current.version : latest?.updatedAt,
@@ -119,9 +127,15 @@ export function SiteLogEditor({
     clearSiteLogDraft(draftKey);
     setEdit(null);
     setRecovered(false);
+    setShowEmptyError(false);
   }
 
   async function save() {
+    if (isSiteLogDraftEmpty(draft)) {
+      setShowEmptyError(true);
+      toast(emptyDraftMessage, "error");
+      return;
+    }
     setBusy(true);
     try {
       const row = await saveSiteLog({ ...draft, id: latest?.id }, edit?.version);
@@ -257,7 +271,7 @@ export function SiteLogEditor({
               onChange={(event) => setField("attendees", event.target.value)}
             />
           </label>
-          {fields.map((field) => {
+          {SITE_LOG_FIELDS.map((field) => {
             const label = SITE_LOG_SECTIONS[field];
             const id = groupId + "-" + field;
             return (
@@ -316,8 +330,18 @@ export function SiteLogEditor({
             }
           />
         </fieldset>
+        {showEmptyError && (
+          <p role="alert" className="site-log-save-error small" id={groupId + "-save-error"}>
+            {emptyDraftMessage}
+          </p>
+        )}
         <div className="site-log-actions site-log-editor-footer">
-          <Button type="submit" disabled={busy || photoBusy || (!!latest && !dirty)}>
+          <Button
+            type="submit"
+            variant="primary"
+            aria-describedby={showEmptyError ? groupId + "-save-error" : undefined}
+            disabled={busy || photoBusy || (!!latest && !dirty)}
+          >
             Guardar
           </Button>
           <Button

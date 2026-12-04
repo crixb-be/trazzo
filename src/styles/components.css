@@ -40,7 +40,8 @@
 .category-count,
 .catalog-count {
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
 }
 .catalog-search {
   flex: 1 1 280px;
@@ -54,7 +55,8 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   padding: 7px 10px;
 }
 .norm-code-chip:hover,
@@ -70,6 +72,9 @@
   justify-content: space-between;
   gap: 10px;
 }
+.norm-card-footer > .btn {
+  margin-inline-start: auto;
+}
 .norm-card-body {
   flex: 1;
 }
@@ -77,7 +82,8 @@
   color: var(--accent);
 }
 .norm-value strong {
-  font: 24px "JetBrains Mono";
+  font-size: 24px;
+  font-family: var(--font-numeric);
 }
 .norm-value small {
   color: var(--muted);
@@ -94,13 +100,11 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
-.calculator-disclaimer {
-  border-left: 2px solid var(--accent);
+.calculator-footnote {
+  margin-top: 18px;
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: 1.5;
-  margin: 18px 0;
-  padding: 8px 12px;
 }
 .field-grid {
   display: grid;
@@ -134,7 +138,8 @@
 .result-main {
   display: block;
   color: var(--accent);
-  font: 30px "JetBrains Mono";
+  font-size: 30px;
+  font-family: var(--font-numeric);
   margin: 17px 0 8px;
 }
 .result-details {
@@ -209,6 +214,10 @@
   grid-column: span 5;
   min-width: 0;
 }
+.detail-copy:only-child {
+  grid-column: 1 / -1;
+  width: 100%;
+}
 .detail-copy > .page-title,
 .detail-copy > h1 {
   font-size: calc(32px * var(--font-scale));
@@ -228,18 +237,15 @@
 .detail-reference span {
   border: 1px solid var(--border);
   background: var(--surface-2);
-  color: var(--text);
+  color: var(--accent);
   padding: 5px 8px;
 }
-.detail-reference span:first-child,
-.detail-reference span:nth-child(2) {
-  color: var(--accent);
-}
-.detail-reference span:last-child {
-  flex-basis: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
+.detail-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
   font-size: var(--text-xs);
   padding: 2px 0 0;
 }
@@ -477,7 +483,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
 }
 .chat-message.user .chat-avatar {
   color: var(--muted);
@@ -571,7 +578,8 @@
 .quota-number {
   display: block;
   color: var(--accent);
-  font: 22px "JetBrains Mono";
+  font-size: 22px;
+  font-family: var(--font-numeric);
   margin-top: 8px;
 }
 .quota-track {
@@ -605,7 +613,9 @@
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--accent);
-  font: 600 24px "JetBrains Mono";
+  font-weight: 600;
+  font-size: 24px;
+  font-family: var(--font-numeric);
 }
 .avatar-preview[aria-busy="true"] {
   opacity: 0.55;

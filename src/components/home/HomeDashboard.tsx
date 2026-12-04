@@ -12,12 +12,13 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { useCards, useProjects, useSyncStatus } from "@/lib/offline/hooks";
 import { syncPresentation } from "@/lib/offline/sync-presentation";
 import { useLibraryActivity } from "@/lib/offline/library";
+import { projectTypologyLabel } from "@/lib/projects/labels";
 const categories: Array<{ name: RneCategory; label: string }> = [
-  { name: "Accesibilidad", label: "Accesibilidad" },
+  { name: "Accesibilidad", label: "Accesibi\u00ADlidad" },
   { name: "Circulación", label: "Circulación" },
   { name: "Seguridad", label: "Seguridad" },
   { name: "Sanitarias", label: "Sanitarias" },
-  { name: "Estacionamientos", label: "Estacionamientos" },
+  { name: "Estacionamientos", label: "Estaciona\u00ADmientos" },
   { name: "Salud", label: "Salud" },
   { name: "Educación", label: "Educación" },
   { name: "Servicios Comunales", label: "Servicios Comunales" },
@@ -72,7 +73,6 @@ export function HomeDashboard() {
     <div className="home-dashboard">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero-copy">
-          <div className="eyebrow">Espacio de trabajo</div>
           <h1 className="page-title" id="home-title">
             Herramientas de obra
           </h1>
@@ -100,6 +100,106 @@ export function HomeDashboard() {
           </div>
         </div>
       </section>
+
+      {nothingYet ? (
+        <section className="dashboard-section home-start-strip" aria-labelledby="home-start-title">
+          <span className="home-start-icon" aria-hidden="true">
+            <Compass size={20} />
+          </span>
+          <div className="home-start-copy">
+            <h2 id="home-start-title">Empieza por un proyecto o una ficha</h2>
+            <p className="muted">
+              Tus proyectos activos y las fichas que abras aparecerán aquí para retomarlos rápido.
+            </p>
+          </div>
+          <div className="home-start-actions">
+            <Link className="btn btn-primary" href="/metrados">
+              <Plus size={15} aria-hidden="true" /> Nuevo proyecto
+            </Link>
+            <Link className="btn" href="/normativa">
+              <BookOpen size={15} aria-hidden="true" /> Explorar normativa
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <div className="dashboard-columns">
+          <section className="dashboard-section dashboard-panel">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">Proyectos activos</div>
+                <h2>Tu trabajo local</h2>
+              </div>
+              <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+            {projects === undefined ? (
+              <LoadingState label="Cargando proyectos…" />
+            ) : activeProjects.length === 0 ? (
+              <div className="panel-empty panel-empty-action">
+                <span className="muted small">
+                  Aún no hay proyectos. Se guardan primero en este dispositivo.
+                </span>
+                <Link className="btn btn-sm" href="/metrados">
+                  <Plus size={14} aria-hidden="true" /> Nuevo proyecto
+                </Link>
+              </div>
+            ) : (
+              <div className="project-list">
+                {activeProjects.map((project) => (
+                  <Link
+                    href={`/metrados?project=${project.id}`}
+                    key={project.id}
+                    className="project-row"
+                  >
+                    <FolderOpen size={18} className="text-accent" aria-hidden="true" />
+                    <span>
+                      <strong>{project.name}</strong>
+                      <small>
+                        {project.location || "Sin ubicación"} ·{" "}
+                        {projectTypologyLabel(project.typology) || "Sin tipología"}
+                      </small>
+                    </span>
+                    <span className="mono">
+                      {totals ? "S/ " + (totals.get(project.id) ?? 0).toFixed(2) : "…"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="dashboard-section dashboard-panel">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">Fichas recientes</div>
+                <h2>Para revisar hoy</h2>
+              </div>
+              <Link className="icon-btn" href="/normativa" aria-label="Abrir normativa">
+                <BookOpen size={17} aria-hidden="true" />
+              </Link>
+            </div>
+            {recentCards.length === 0 ? (
+              <p className="panel-empty muted small">
+                Las fichas que abras aparecerán aquí para retomarlas rápido.
+              </p>
+            ) : (
+              <div className="featured-list">
+                {recentCards.map((card) => (
+                  <Link href={"/normativa/" + card.slug} key={card.slug} className="featured-row">
+                    <span className="mono norm-code">{card.norm_code}</span>
+                    <span>
+                      <strong>{card.title}</strong>
+                      <small>{card.article}</small>
+                    </span>
+                    {card.is_pro && <Badge variant="pro">PRO</Badge>}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <div className="status-cards">
         <Link className="status-card" href="/metrados">
@@ -234,106 +334,6 @@ export function HomeDashboard() {
           })}
         </div>
       </section>
-
-      {nothingYet ? (
-        <section className="dashboard-section home-start-strip" aria-labelledby="home-start-title">
-          <span className="home-start-icon" aria-hidden="true">
-            <Compass size={20} />
-          </span>
-          <div className="home-start-copy">
-            <h2 id="home-start-title">Empieza por un proyecto o una ficha</h2>
-            <p className="muted">
-              Tus proyectos activos y las fichas que abras aparecerán aquí para retomarlos rápido.
-            </p>
-          </div>
-          <div className="home-start-actions">
-            <Link className="btn btn-primary" href="/metrados">
-              <Plus size={15} aria-hidden="true" /> Nuevo proyecto
-            </Link>
-            <Link className="btn" href="/normativa">
-              <BookOpen size={15} aria-hidden="true" /> Explorar normativa
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <div className="dashboard-columns">
-          <section className="dashboard-section dashboard-panel">
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">Proyectos activos</div>
-                <h2>Tu trabajo local</h2>
-              </div>
-              <Link className="icon-btn" href="/metrados" aria-label="Abrir proyectos de obra">
-                <ArrowUpRight size={17} />
-              </Link>
-            </div>
-            {projects === undefined ? (
-              <LoadingState label="Cargando proyectos…" />
-            ) : activeProjects.length === 0 ? (
-              <div className="panel-empty panel-empty-action">
-                <span className="muted small">
-                  Aún no hay proyectos. Se guardan primero en este dispositivo.
-                </span>
-                <Link className="btn btn-sm" href="/metrados">
-                  <Plus size={14} aria-hidden="true" /> Nuevo proyecto
-                </Link>
-              </div>
-            ) : (
-              <div className="project-list">
-                {activeProjects.map((project) => (
-                  <Link
-                    href={`/metrados?project=${project.id}`}
-                    key={project.id}
-                    className="project-row"
-                  >
-                    <FolderOpen size={18} className="text-accent" aria-hidden="true" />
-                    <span>
-                      <strong>{project.name}</strong>
-                      <small>
-                        {project.location || "Sin ubicación"} ·{" "}
-                        {project.typology || "Sin tipología"}
-                      </small>
-                    </span>
-                    <span className="mono">
-                      {totals ? "S/ " + (totals.get(project.id) ?? 0).toFixed(2) : "…"}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="dashboard-section dashboard-panel">
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">Fichas recientes</div>
-                <h2>Para revisar hoy</h2>
-              </div>
-              <Link className="icon-btn" href="/normativa" aria-label="Abrir normativa">
-                <BookOpen size={17} aria-hidden="true" />
-              </Link>
-            </div>
-            {recentCards.length === 0 ? (
-              <p className="panel-empty muted small">
-                Las fichas que abras aparecerán aquí para retomarlas rápido.
-              </p>
-            ) : (
-              <div className="featured-list">
-                {recentCards.map((card) => (
-                  <Link href={"/normativa/" + card.slug} key={card.slug} className="featured-row">
-                    <span className="mono norm-code">{card.norm_code}</span>
-                    <span>
-                      <strong>{card.title}</strong>
-                      <small>{card.article}</small>
-                    </span>
-                    {card.is_pro && <Badge variant="pro">PRO</Badge>}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
     </div>
   );
 }

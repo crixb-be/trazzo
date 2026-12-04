@@ -99,6 +99,8 @@ export interface DiagramFrameProps {
   ariaLabel: string;
   /** Short technical notes rendered under the drawing. */
   notes?: string[];
+  /** Extra SVG pixels for annotations between the geometry and notes. */
+  annotationSpace?: number;
   children: ReactNode;
 }
 
@@ -114,6 +116,7 @@ export function DiagramFrame({
   normReference,
   ariaLabel,
   notes = [],
+  annotationSpace = 0,
   children,
 }: DiagramFrameProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -129,7 +132,8 @@ export function DiagramFrame({
   const contentX = round((viewWidth - contentWidth) / 2);
   const contentY = HEADER_HEIGHT + PADDING;
   const footerHeight = FOOTER_BASE_HEIGHT + notes.length * NOTE_LINE_HEIGHT;
-  const viewHeight = round(contentY + contentHeight + PADDING + footerHeight);
+  const drawingBottom = contentY + contentHeight + PADDING + annotationSpace;
+  const viewHeight = round(drawingBottom + footerHeight);
 
   const [minorStep, majorStep] = pickGrid(pxPerMeter);
   const minorPx = round(minorStep * pxPerMeter);
@@ -137,7 +141,7 @@ export function DiagramFrame({
   const scaleBarMeters = pickScaleBar(pxPerMeter);
   const scaleBarPx = round(scaleBarMeters * pxPerMeter);
   const scaleBarY = viewHeight - 18;
-  const notesTop = contentY + contentHeight + PADDING + 6;
+  const notesTop = drawingBottom + 6;
 
   return (
     <DiagramContext.Provider value={{ scale, arrowMarkerId, highlightMarkerId }}>
@@ -207,7 +211,7 @@ export function DiagramFrame({
             x={SIDE_INSET}
             y={HEADER_HEIGHT}
             width={viewWidth - SIDE_INSET * 2}
-            height={contentHeight + PADDING * 2}
+            height={drawingBottom - HEADER_HEIGHT}
             fill={`url(#${majorGridId})`}
           />
           <line

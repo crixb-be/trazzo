@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { calculateStairs } from "@/lib/calculators/stairs";
 import { DoorClearance } from "./DoorClearance";
 import { LightWell } from "./LightWell";
 import { ParkingStall } from "./ParkingStall";
@@ -34,6 +35,28 @@ describe("SVG diagrams", () => {
     [4.5, 26, 0.173, 0.28],
   ])("StairStep renders for floor height %s m", (_height, risers, cp, p) => {
     expectValidSvg(renderToStaticMarkup(<StairStep risers={risers} cp={cp} p={p} />));
+  });
+
+  it.each([
+    [3, 1, 0],
+    [7.2, 3, 2],
+    [7.38, 3, 2],
+  ])("draws the computed flights for %s m", (height, flights, landings) => {
+    const result = calculateStairs(height);
+    const markup = renderToStaticMarkup(
+      <StairStep
+        risers={result.values.risers}
+        risersPerFlight={result.values.risersPerFlight}
+        cp={result.values.riserHeight}
+        p={result.values.tread}
+        highlight="height"
+      />,
+    );
+    expectValidSvg(markup);
+    expect(markup.match(/class="stair-landing"/g) ?? []).toHaveLength(landings);
+    expect(markup.match(/>Descanso</g) ?? []).toHaveLength(landings);
+    expect(markup).toContain(`${result.values.risers} CONTRAPASOS`);
+    if (landings) expect(markup).toContain(`${flights} tramos`);
   });
 
   it.each([3, 6, 12, 18])("LightWell renders for wall height %s m", (height) => {

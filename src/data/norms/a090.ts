@@ -265,7 +265,7 @@ export const A090_CARDS: RneCard[] = [
       "asientos fijos",
     ],
     min_value: 3.8,
-    unit: "m",
+    unit: "× 5.00 m",
     summary:
       "Uso general: 1 estacionamiento cada 6 personas (personal) y cada 10 personas (público). Accesibles de 3.80 × 5.00 m, 1 cada 50 estacionamientos requeridos.",
     body:

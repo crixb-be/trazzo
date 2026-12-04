@@ -332,18 +332,20 @@ export function AccountWorkspace() {
 
   return (
     <div className="account-page">
-      <div className="eyebrow">Cuenta / Configuración</div>
-      <div className="page-heading-row">
-        <div>
-          <h1 className="page-title">Tu espacio TRAZZO</h1>
-          <p className="lead">
-            Planes, identidad y sincronización para continuar tu trabajo en obra.
-          </p>
+      <header className="page-intro">
+        <div className="eyebrow">Cuenta / Configuración</div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title">Tu espacio TRAZZO</h1>
+            <p className="lead">
+              Planes, identidad y sincronización para continuar tu trabajo en obra.
+            </p>
+          </div>
+          <Badge variant={configured ? "ok" : "por-verificar"}>
+            {!configured ? "Solo en este dispositivo" : email ? "Sesión iniciada" : "Modo invitado"}
+          </Badge>
         </div>
-        <Badge variant={configured ? "ok" : "por-verificar"}>
-          {!configured ? "Solo en este dispositivo" : email ? "Sesión iniciada" : "Modo invitado"}
-        </Badge>
-      </div>
+      </header>
 
       {!configured && (
         <div className="notice-banner">
@@ -614,25 +616,22 @@ export function AccountWorkspace() {
       <section className="account-section">
         <div className="eyebrow">Planes</div>
         <BillingToggle value={billingCycle} onChange={setBillingCycle} />
-        {nativePlatform !== null && (
+        {nativePlatform === true && (
           <div className="payment-mode-banner" role="status">
-            {nativePlatform ? (
-              <>
-                <strong>App nativa: compras desactivadas</strong>
-                <span>
-                  Tu estado de cuenta se sincroniza automáticamente al iniciar sesión. Plan actual:{" "}
-                  <strong>
-                    {billingViewState(true, currentPlan, paymentProviders).currentPlanLabel}
-                  </strong>
-                  .
-                </span>
-              </>
-            ) : (
-              <>
-                <strong>Checkout web</strong>
-                <span>{billingViewState(false, currentPlan, paymentProviders).message}</span>
-              </>
-            )}
+            <strong>App nativa: compras desactivadas</strong>
+            <span>
+              Tu estado de cuenta se sincroniza automáticamente al iniciar sesión. Plan actual:{" "}
+              <strong>
+                {billingViewState(true, currentPlan, paymentProviders).currentPlanLabel}
+              </strong>
+              .
+            </span>
+          </div>
+        )}
+        {nativePlatform === false && (paymentProviders.mercadopago || paymentProviders.culqi) && (
+          <div className="payment-mode-banner" role="status">
+            <strong>Checkout web</strong>
+            <span>{billingViewState(false, currentPlan, paymentProviders).message}</span>
           </div>
         )}
         <div className="plan-grid">

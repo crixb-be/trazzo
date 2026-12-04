@@ -11,7 +11,7 @@ import { StairCalculator } from "./StairCalculator";
 import { A090_LEGAL_NOTE } from "@/data/norms/a090";
 import { A040_LEGAL_NOTE, MINEDU208_LEGAL_NOTE } from "@/data/norms/education";
 import { NTS113_LEGAL_NOTE } from "@/data/norms/nts113";
-import { RNE_WARNING } from "@/lib/calculators/types";
+import { RNE_WARNING, type CalculatorTab, type RneTool } from "@/lib/calculators/types";
 import { HealthNts113Calculator } from "./HealthNts113Calculator";
 import { CommunalA090Calculator } from "./CommunalA090Calculator";
 import { EducationCalculator } from "./EducationCalculator";
@@ -23,25 +23,11 @@ import { FieldTools } from "./tools/FieldTools";
 
 import { CabidaCalculator } from "./CabidaCalculator";
 
-import { RneExtraCalculators, type RneTool } from "./RneExtraCalculators";
+import { RneExtraCalculators } from "./RneExtraCalculators";
+import { CalculatorTabContext } from "./CalculatorTabContext";
 
-import { FIELD_EXTRA_TOOLS, type FieldExtraTool } from "@/lib/calculators/field-extra";
+import { FIELD_EXTRA_TOOLS } from "@/lib/calculators/field-extra";
 import { FieldExtraCalculators } from "./tools/FieldExtraCalculators";
-
-type CalculatorTab =
-  | FieldExtraTool
-  | RneTool
-  | "cabida"
-  | "utilidades"
-  | "materiales"
-  | "escaleras"
-  | "rampas"
-  | "agua"
-  | "pozos"
-  | "evacuacion"
-  | "salud-nts113"
-  | "comunales-a090"
-  | "educacion";
 
 const tabs: Array<{ id: CalculatorTab; label: string }> = [
   { id: "aforo", label: "Aforo" },
@@ -85,15 +71,17 @@ export function CalculatorWorkspace() {
 
   return (
     <div className="calculators-page">
-      <div className="eyebrow">Herramientas / RNE</div>
-      <div className="page-heading-row">
-        <div>
-          <h1 className="page-title">Cotas para decidir</h1>
-          <p className="lead">
-            Resultados referenciales para anteproyecto, revisión y coordinación de obra.
-          </p>
+      <header className="page-intro">
+        <div className="eyebrow">Herramientas / RNE</div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title">Cotas para decidir</h1>
+            <p className="lead">
+              Resultados referenciales para anteproyecto, revisión y coordinación de obra.
+            </p>
+          </div>
         </div>
-      </div>
+      </header>
       <div className="calculator-navigation">
         <nav className="segmented calculator-pills" aria-label="Calculadoras" ref={navigation}>
           {tabs.map((tab) => {
@@ -114,30 +102,33 @@ export function CalculatorWorkspace() {
           })}
         </nav>
       </div>
-      <div className="calculator-disclaimer">
-        {activeTab === "salud-nts113"
-          ? NTS113_LEGAL_NOTE
-          : activeTab === "comunales-a090"
-            ? A090_LEGAL_NOTE
-            : activeTab === "educacion"
-              ? `${A040_LEGAL_NOTE} ${MINEDU208_LEGAL_NOTE}`
-              : RNE_WARNING}
-      </div>
-      {(["aforo", "sanitarios", "luz", "parking"] as string[]).includes(activeTab) && (
-        <RneExtraCalculators key={activeTab} tool={activeTab as RneTool} />
-      )}
-      {fieldExtraTool && <FieldExtraCalculators tool={fieldExtraTool.id} />}
-      {activeTab === "cabida" && <CabidaCalculator />}
-      {activeTab === "utilidades" && <FieldTools />}
-      {activeTab === "materiales" && <MaterialsCalculator />}
-      {activeTab === "escaleras" && <StairCalculator />}
-      {activeTab === "rampas" && <RampCalculator />}
-      {activeTab === "agua" && <WaterCalculator />}
-      {activeTab === "pozos" && <LightWellCalculator />}
-      {activeTab === "evacuacion" && <EvacuationCalculator />}
-      {activeTab === "salud-nts113" && <HealthNts113Calculator />}
-      {activeTab === "comunales-a090" && <CommunalA090Calculator />}
-      {activeTab === "educacion" && <EducationCalculator />}
+      <CalculatorTabContext value={activeTab}>
+        {(["aforo", "sanitarios", "luz", "parking"] as string[]).includes(activeTab) && (
+          <RneExtraCalculators key={activeTab} tool={activeTab as RneTool} />
+        )}
+        {fieldExtraTool && <FieldExtraCalculators tool={fieldExtraTool.id} />}
+        {activeTab === "cabida" && <CabidaCalculator />}
+        {activeTab === "utilidades" && <FieldTools />}
+        {activeTab === "materiales" && <MaterialsCalculator />}
+        {activeTab === "escaleras" && <StairCalculator />}
+        {activeTab === "rampas" && <RampCalculator />}
+        {activeTab === "agua" && <WaterCalculator />}
+        {activeTab === "pozos" && <LightWellCalculator />}
+        {activeTab === "evacuacion" && <EvacuationCalculator />}
+        {activeTab === "salud-nts113" && <HealthNts113Calculator />}
+        {activeTab === "comunales-a090" && <CommunalA090Calculator />}
+        {activeTab === "educacion" && <EducationCalculator />}
+      </CalculatorTabContext>
+      <footer className="calculator-footnote">
+        <p>{RNE_WARNING}</p>
+        {activeTab === "salud-nts113" && <p>{NTS113_LEGAL_NOTE}</p>}
+        {activeTab === "comunales-a090" && <p>{A090_LEGAL_NOTE}</p>}
+        {activeTab === "educacion" && (
+          <p>
+            {A040_LEGAL_NOTE} {MINEDU208_LEGAL_NOTE}
+          </p>
+        )}
+      </footer>
     </div>
   );
 }

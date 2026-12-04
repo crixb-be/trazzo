@@ -119,6 +119,9 @@
   color: var(--muted);
   font-size: var(--text-xs);
 }
+.matrix-plate-swipe {
+  display: none;
+}
 .matrix-plate-scroll {
   max-width: 100%;
   overflow-x: auto;
@@ -240,9 +243,14 @@
 }
 @media (max-width: 640px) {
   .matrix-room {
-    grid-template-columns: minmax(0, 1fr) 98px auto;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, max-content) auto;
+  }
+  .matrix-plate-swipe {
+    display: block;
   }
   .matrix-plate-scroll {
+    --matrix-plate-min-width: 640px;
+    -webkit-overflow-scrolling: touch;
     border-radius: 12px;
   }
 }
@@ -271,9 +279,7 @@
   .matrix-plate-hint,
   .matrix-ranking-table,
   .matrix-notice,
-  .matrix-workspace > .eyebrow,
-  .matrix-workspace > .page-title,
-  .matrix-workspace > .lead {
+  .matrix-workspace > .page-intro {
     display: none !important;
   }
   .main-shell {
@@ -294,6 +300,7 @@
   .relation-plate {
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     height: auto;
   }
   html,

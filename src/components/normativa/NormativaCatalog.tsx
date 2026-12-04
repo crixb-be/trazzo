@@ -14,6 +14,8 @@ import {
   LoadingState,
   PaywallModal,
 } from "@/components/ui";
+import { formatNormValue } from "@/lib/ui/format";
+import { displayCardTitle } from "@/lib/normativa/card-title";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { useLibraryActivity } from "@/lib/offline/library";
 import {
@@ -108,17 +110,19 @@ export function NormativaCatalog() {
 
   return (
     <div className="catalog-page">
-      <div className="eyebrow">Biblioteca / RNE</div>
-      <div className="page-heading-row">
-        <div>
-          <h1 className="page-title">Normativa para decidir</h1>
-          <p className="lead">
-            Fichas visuales con cota, contexto y letra chica. Todo el catálogo básico está
-            disponible sin conexión.
-          </p>
+      <header className="page-intro">
+        <div className="eyebrow">Biblioteca / RNE</div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title">Normativa para decidir</h1>
+            <p className="lead">
+              Fichas visuales con cota, contexto y letra chica. Todo el catálogo básico está
+              disponible sin conexión.
+            </p>
+          </div>
+          <div className="catalog-count mono">{filteredCards.length} resultados</div>
         </div>
-        <div className="catalog-count mono">{filteredCards.length} resultados</div>
-      </div>
+      </header>
 
       <div className="catalog-toolbar">
         <div className="search-box catalog-search">
@@ -198,15 +202,17 @@ export function NormativaCatalog() {
                         <Lock size={11} /> Pro
                       </Badge>
                     )}
-                    <VerificationBadge source={card} />
+                    <VerificationBadge source={card} hideVerified />
                   </div>
-                  <h2>{card.title}</h2>
+                  <h2>{displayCardTitle(card.title, card.category)}</h2>
                   <p>{card.summary}</p>
                 </div>
                 <div className="norm-card-footer">
-                  <span className="norm-value mono">
-                    {card.min_value ?? "—"} {card.unit}
-                  </span>
+                  {card.min_value !== null && (
+                    <span className="norm-value mono">
+                      {formatNormValue(card.min_value, card.unit)}
+                    </span>
+                  )}
                   {locked ? (
                     <button className="btn btn-sm" type="button" onClick={() => setPaywall(true)}>
                       <Lock size={14} /> Desbloquear

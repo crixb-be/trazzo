@@ -226,6 +226,7 @@ export async function captureDiagram(
       "stroke-opacity",
       "opacity",
       "font-family",
+      "font-variant-numeric",
       "font-size",
       "font-weight",
       "letter-spacing",

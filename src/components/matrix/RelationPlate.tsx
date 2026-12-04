@@ -96,12 +96,12 @@ export function RelationPlate({
       height={layout.viewHeight}
       role="group"
       aria-label="Matriz de relaciones ponderadas"
-      fontFamily="Inter, system-ui, sans-serif"
+      fontFamily="var(--font-sans, system-ui, sans-serif)"
       // On screen the plate may shrink to 72 % to fit its panel; below that it scrolls.
       style={{
         width: "100%",
         maxWidth: layout.viewWidth,
-        minWidth: Math.round(layout.viewWidth * 0.72),
+        minWidth: `max(${Math.round(layout.viewWidth * 0.72)}px, var(--matrix-plate-min-width, 0px))`,
       }}
       onMouseLeave={clearTrace}
     >

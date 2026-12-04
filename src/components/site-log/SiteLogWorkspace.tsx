@@ -34,7 +34,7 @@ export function SiteLogWorkspace() {
 
   return (
     <div className="site-log-page">
-      <header>
+      <header className="page-intro">
         <h1 className="page-title">Bitácora de obra</h1>
         <p className="lead">Registra visitas, acuerdos y fotos de obra por proyecto.</p>
       </header>

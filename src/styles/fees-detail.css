@@ -136,8 +136,6 @@
   }
   .header-title strong {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
     font-size: calc(15px * var(--font-scale));
   }
   .header-actions {

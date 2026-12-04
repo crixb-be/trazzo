@@ -137,16 +137,18 @@ export function AssistantWorkspace({ limits }: { limits: Record<Plan, number> })
 
   return (
     <div className="assistant-page">
-      <div className="eyebrow">Asistente RNE</div>
-      <div className="page-heading-row">
-        <div>
-          <h1 className="page-title">Consulta el RNE</h1>
-          <p className="lead">
-            Respuestas ancladas a fichas recuperadas. Cada cita abre su fuente.
-          </p>
+      <header className="page-intro">
+        <div className="eyebrow">Asistente RNE</div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title">Consulta el RNE</h1>
+            <p className="lead">
+              Respuestas ancladas a fichas recuperadas. Cada cita abre su fuente.
+            </p>
+          </div>
+          <div className="assistant-status mono">{online ? "EN LÍNEA" : "SIN CONEXIÓN"}</div>
         </div>
-        <div className="assistant-status mono">{online ? "EN LÍNEA" : "SIN CONEXIÓN"}</div>
-      </div>
+      </header>
       <div className="assistant-layout">
         <Card className="chat-card">
           {history === "failed" && (

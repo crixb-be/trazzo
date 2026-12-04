@@ -19,7 +19,8 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   overflow: hidden;
 }
 .account-avatar img {
@@ -102,7 +103,8 @@
 .search-hint {
   margin-top: 10px;
   color: var(--muted);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
 }
 .calculator-tiles,
 .category-grid,
@@ -261,7 +263,8 @@
   color: var(--accent);
 }
 .normative-value strong {
-  font: 24px "JetBrains Mono";
+  font-size: 24px;
+  font-family: var(--font-numeric);
 }
 .normative-value span {
   color: var(--muted);
@@ -313,7 +316,8 @@
 }
 .highlight-value strong {
   display: block;
-  font: 30px "JetBrains Mono";
+  font-size: 30px;
+  font-family: var(--font-numeric);
   color: var(--accent);
 }
 .detail-body {
@@ -383,7 +387,8 @@
   margin-bottom: 8px;
 }
 .result-value strong {
-  font: 22px "JetBrains Mono";
+  font-size: 22px;
+  font-family: var(--font-numeric);
   color: var(--accent);
 }
 .check-list {
@@ -409,7 +414,8 @@
 .check-ref {
   color: var(--accent);
   text-decoration: none;
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
 }
 .diagram-result {
   margin-top: 18px;
@@ -632,7 +638,8 @@
 }
 .source-link {
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
   text-decoration: none;
 }
 .assistant-sidebar {
@@ -663,7 +670,8 @@
   margin: 8px 0 4px;
 }
 .plan-price {
-  font: 24px "JetBrains Mono";
+  font-size: 24px;
+  font-family: var(--font-numeric);
   color: var(--accent);
   margin: 18px 0;
 }

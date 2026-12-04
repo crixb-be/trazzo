@@ -3,12 +3,13 @@ import { Badge } from "./Badge";
 
 export function VerificationBadge({
   source,
+  hideVerified = false,
 }: {
   source: { verified_at?: string | null; source_resolution?: string | null };
+  hideVerified?: boolean;
 }) {
-  return isVerifiedSource(source) ? (
-    <Badge variant="ok">Verificado</Badge>
-  ) : (
-    <Badge variant="por-verificar">Por verificar</Badge>
-  );
+  if (isVerifiedSource(source)) {
+    return hideVerified ? null : <Badge variant="ok">Verificado</Badge>;
+  }
+  return <Badge variant="por-verificar">Por verificar</Badge>;
 }

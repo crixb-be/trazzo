@@ -52,12 +52,14 @@ export function MeasuresWorkspace({ initialQuery }: { initialQuery: string }) {
   );
   return (
     <div className="measures-page">
-      <div className="eyebrow">Referencias / Anteproyecto</div>
-      <h1 className="page-title">Medidas de bolsillo</h1>
-      <p className="lead">
-        Referencias de diseño y medidas normativas para anteproyecto. Cada ficha indica su estado de
-        verificación.
-      </p>
+      <header className="page-intro">
+        <div className="eyebrow">Referencias / Anteproyecto</div>
+        <h1 className="page-title">Medidas de bolsillo</h1>
+        <p className="lead">
+          Referencias de diseño y medidas normativas para anteproyecto. Cada ficha indica su estado
+          de verificación.
+        </p>
+      </header>
       <div className="measures-toolbar">
         <div className="field">
           <label htmlFor="measures-query">Buscar medidas</label>
@@ -119,7 +121,7 @@ export function MeasuresWorkspace({ initialQuery }: { initialQuery: string }) {
               <Badge variant="norma" family={familyOf(MEASURE_FAMILY, m.category)}>
                 {m.category}
               </Badge>
-              <VerificationBadge source={m} />
+              <VerificationBadge source={m} hideVerified />
               <button
                 type="button"
                 className="icon-btn measure-favorite"

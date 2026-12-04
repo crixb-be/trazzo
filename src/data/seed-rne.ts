@@ -54,7 +54,7 @@ export interface Material {
   notes: string;
 }
 
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 const LEGAL_NOTE =
   "Valores referenciales según la edición indicada del RNE. Verifica la versión vigente publicada por el MVCS antes de usar en expedientes.";
@@ -346,7 +346,7 @@ export const RNE_CARDS: RneCard[] = [
       "rampa",
     ],
     min_value: 3.8,
-    unit: "m × 5.00 m",
+    unit: "× 5.00 m",
     summary: "La plaza accesible considera 3.80 m de ancho por 5.00 m de largo.",
     body: "La plaza accesible debe reservar 3.80 m de ancho por 5.00 m de largo, incluyendo la zona lateral de transferencia señalizada. Conecta con una ruta accesible y evita que la circulación invada el cajón.",
     legal_note:

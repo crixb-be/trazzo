@@ -104,6 +104,12 @@ html {
 }
 
 /* ------------------------------------------------------ calculator result */
+@media (min-width: 1024px) {
+  .calculator-result-bar {
+    display: none;
+  }
+}
+
 /* The floating summary hides while the full result card is visible (it would only
    repeat it on top of the inputs) and returns when the card scrolls away. */
 .calculator-result-bar {

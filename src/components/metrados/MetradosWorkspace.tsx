@@ -1,5 +1,6 @@
 "use client";
 
+import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
 import { Download, FileText, RefreshCw } from "lucide-react";
 import type { jsPDF } from "jspdf";
 
@@ -350,26 +351,32 @@ export function MetradosWorkspace() {
 
   return (
     <div className="metrados-page">
-      <div className="eyebrow">Proyectos</div>
-      <div className="page-heading-row">
-        <div>
-          <h1 className="page-title" id="projects-heading">
-            Proyectos de obra
-          </h1>
-          <p className="lead">
-            Gestiona el expediente de cada obra: ficha, etapas, metrados, presupuesto, cálculos y
-            bitácora.
-          </p>
+      <header className="page-intro">
+        <div className="eyebrow">Proyectos</div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title" id="projects-heading">
+              Proyectos de obra
+            </h1>
+            <p className="lead">
+              Gestiona el expediente de cada obra: ficha, etapas, metrados, presupuesto, cálculos y
+              bitácora.
+            </p>
+          </div>
+          <div className="inline-actions">
+            <span className="small muted" role="status">
+              {describeSyncStatus(sync)}
+            </span>
+            <Button
+              size="sm"
+              disabled={!sync.online || sync.syncing}
+              onClick={() => void syncNow()}
+            >
+              <RefreshCw size={14} aria-hidden="true" /> Sincronizar ahora
+            </Button>
+          </div>
         </div>
-        <div className="inline-actions">
-          <span className="small muted" role="status">
-            {describeSyncStatus(sync)}
-          </span>
-          <Button size="sm" disabled={!sync.online || sync.syncing} onClick={() => void syncNow()}>
-            <RefreshCw size={14} aria-hidden="true" /> Sincronizar ahora
-          </Button>
-        </div>
-      </div>
+      </header>
       <div className="metrados-layout">
         <ProjectList
           projects={projects}
@@ -394,7 +401,8 @@ export function MetradosWorkspace() {
               <div className="project-header-card">
                 <div>
                   <div className="eyebrow">
-                    {activeProject.typology || "PROYECTO"} · {activeProject.status}
+                    {projectTypologyLabel(activeProject.typology) || "Proyecto"} ·{" "}
+                    {projectStatusLabel(activeProject.status)}
                   </div>
                   <h2 id="active-project-heading">{activeProject.name}</h2>
                   <p className="muted small">

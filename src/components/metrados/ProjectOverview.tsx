@@ -1,5 +1,6 @@
 "use client";
 
+import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button, Card, NumberField } from "@/components/ui";
@@ -61,11 +62,11 @@ export function ProjectOverview({
           </div>
           <div>
             <dt>Tipología</dt>
-            <dd>{project.typology || "Sin definir"}</dd>
+            <dd>{projectTypologyLabel(project.typology) || "Sin definir"}</dd>
           </div>
           <div>
             <dt>Estado</dt>
-            <dd>{project.status}</dd>
+            <dd>{projectStatusLabel(project.status)}</dd>
           </div>
         </dl>
         <NumberField

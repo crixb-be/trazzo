@@ -305,7 +305,7 @@ export function FeeQuoteWorkspace() {
 
   return (
     <div className="fees-page">
-      <div className="page-heading-row">
+      <div className="page-heading-row page-intro">
         <div>
           <div className="eyebrow">Proyectos / Honorarios</div>
           <h1 className="page-title" id="fee-quote-heading">

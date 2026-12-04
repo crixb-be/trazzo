@@ -48,6 +48,7 @@ export function computeLightWell(input: LightWellInput): CalcResult<LightWellVal
   const checks: CalcCheck[] = [
     {
       label: "Lado libre ≥ " + baseSide.toFixed(2) + " m",
+      unit: "m",
       pass: sideToCheck >= baseSide - 1e-9,
       value: sideToCheck,
       limit: baseSide,
@@ -55,6 +56,7 @@ export function computeLightWell(input: LightWellInput): CalcResult<LightWellVal
     },
     {
       label: "Lado libre ≥ H/" + ratio,
+      unit: "m",
       pass: sideToCheck >= wallHeight / ratio - 1e-9,
       value: sideToCheck,
       limit: wallHeight / ratio,

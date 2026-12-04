@@ -1,5 +1,8 @@
 /* Tokens: color, tamaño, espacio y radios. */
 :root {
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-numeric:
+    var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --bg: #121316;
   --surface: #1c1e24;
   --surface-2: #24272f;

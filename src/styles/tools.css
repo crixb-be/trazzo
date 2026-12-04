@@ -29,9 +29,6 @@
 .calculator-result-bar strong {
   font-size: calc(20px * var(--font-scale));
 }
-.calculators-page {
-  padding-bottom: 150px;
-}
 @media (max-width: 900px) {
   .calculator-result-bar {
     left: 12px;

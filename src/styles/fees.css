@@ -77,7 +77,8 @@
 }
 .saved-quote strong {
   color: var(--accent);
-  font: 12px "JetBrains Mono";
+  font-size: 12px;
+  font-family: var(--font-numeric);
 }
 .saved-quote span {
   font-weight: 600;
