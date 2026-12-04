@@ -426,7 +426,6 @@ html .project-title-block {
 }
 html .title-block-main {
   padding: 18px 20px 14px;
-  border-top: 4px solid var(--accent);
 }
 html .title-block-main h1 {
   margin: 4px 0 0;

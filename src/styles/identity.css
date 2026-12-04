@@ -85,7 +85,8 @@ html .page-title {
 
 /* Etiquetas como cotas de plano: un trazo corto y texto mono. */
 html .eyebrow {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   font-family: var(--font-numeric);
@@ -152,11 +153,6 @@ html .search-results {
   border: 1px solid var(--border);
 }
 
-/* Segundo nivel dentro de una hoja: fondo tonal frío con filo izquierdo de cota. */
-html :is(.project-row, .featured-row) {
-  border-left: 2px solid var(--accent-line);
-}
-
 /* ---------------------------------------------------------------- controls */
 html .btn {
   font-weight: 600;
@@ -191,9 +187,14 @@ html :is(.chip.active, .quick-chip[aria-pressed="true"]) {
   background: var(--accent);
   color: var(--on-accent);
 }
-html :is(.segmented, .relation-radio-group, .tax-toggle) {
+html :is(.segmented, .relation-radio-group, .tax-toggle, .billing-toggle) {
   border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
+}
+/* Dentro de una píldora, cada opción también es píldora (curvas concéntricas). */
+html :is(.segmented, .tax-toggle, .billing-toggle) :is(button, a) {
+  border-radius: var(--radius-pill);
 }
 
 /* Badges: etiqueta técnica en mono. */
@@ -212,10 +213,15 @@ html .header-project {
 }
 
 /* --------------------------------------------------------------- sidebar */
+/* Selección limpia: fondo suave e icono en color, sin filo lateral. */
 html .sidebar nav a.active {
+  border-left: 0;
   background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: none;
+}
+html .sidebar nav a.active svg {
   color: var(--accent);
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 /* ----------------------------------------------------------------- home */
