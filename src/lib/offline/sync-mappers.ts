@@ -1,12 +1,18 @@
 import type {
+  Client,
   FeeQuote,
   Project,
+  ProjectBudget,
+  ProjectChecklist,
   ProjectNote,
   ProjectPhoto,
   ProjectStatus,
   SiteLog,
   Takeoff,
 } from "./db";
+import { clientSchema } from "./client-schema";
+import { projectBudgetSchema } from "@/lib/projects/budget-schema";
+import { projectChecklistSchema } from "@/lib/projects/checklist-schema";
 import { siteLogSchema } from "@/lib/projects/site-log";
 
 /**
@@ -132,6 +138,20 @@ export function rowToQuote(row: Row): FeeQuote | null {
   };
 }
 
+export function clientToRow(client: Client, userId: string): Row {
+  return { id: client.id, user_id: userId, data: client, updated_at: client.updatedAt };
+}
+
+export function rowToClient(row: Row): Client | null {
+  const parsed = clientSchema.safeParse({
+    ...(typeof row.data === "object" && row.data),
+    id: row.id,
+    updatedAt: row.updated_at,
+    syncState: "synced",
+  });
+  return parsed.success ? parsed.data : null;
+}
+
 export interface PullPlan<T> {
   put: T[];
   remove: string[];
@@ -154,13 +174,16 @@ export function versionFromRow<T>(row: Row, map: (row: Row) => T | null): Remote
   return { id: row.id, updatedAt: row.updated_at, record };
 }
 
-export function recordToRow(record: ProjectNote | ProjectPhoto, kind: "note" | "photo"): Row {
+export function recordToRow(
+  record: ProjectNote | ProjectPhoto | ProjectBudget | ProjectChecklist,
+  kind: "note" | "photo" | "budget" | "checklist",
+): Row {
   return {
     id: record.id,
     project_id: record.projectId,
     kind,
     data: record,
-    updated_at: record.updatedAt ?? record.createdAt,
+    updated_at: "createdAt" in record ? (record.updatedAt ?? record.createdAt) : record.updatedAt,
   };
 }
 
@@ -200,6 +223,30 @@ export function rowToPhoto(row: Row): ProjectPhoto | null {
     updatedAt: row.updated_at as string,
     syncState: "synced",
   };
+}
+
+export function rowToBudget(row: Row): ProjectBudget | null {
+  if (typeof row.data !== "object" || !row.data || Array.isArray(row.data)) return null;
+  const parsed = projectBudgetSchema.safeParse({
+    ...row.data,
+    id: row.id,
+    projectId: row.project_id,
+    updatedAt: row.updated_at,
+    syncState: "synced",
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+export function rowToChecklist(row: Row): ProjectChecklist | null {
+  if (typeof row.data !== "object" || !row.data || Array.isArray(row.data)) return null;
+  const parsed = projectChecklistSchema.safeParse({
+    ...row.data,
+    id: row.id,
+    projectId: row.project_id,
+    updatedAt: row.updated_at,
+    syncState: "synced",
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 export function siteLogToRow(log: SiteLog, userId: string): Row {

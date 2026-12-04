@@ -69,11 +69,11 @@ test("registra una visita de obra y agrega un ambiente a los metrados desde un m
   offline = false;
   await page.goto("/metrados");
   const stages = page.getByRole("list", { name: "Etapas del proyecto" });
-  await expect(stages.getByRole("link", { name: "Sitio y Cabida" })).toHaveAttribute(
+  await expect(stages.getByRole("link", { name: "Terreno" })).toHaveAttribute(
     "aria-current",
     "step",
   );
-  await expect(stages.getByRole("link", { name: /Obra y Bitácora/ })).toHaveText(/Completada/);
+  await expect(stages.getByRole("link", { name: /Ejecución/ })).toHaveText(/Completada/);
   await page.getByRole("link", { name: "Cálculos y bitácora" }).click();
   await expect(page.getByRole("link", { name: /Visita de obra/ })).toHaveAttribute(
     "href",
@@ -86,7 +86,7 @@ test("registra una visita de obra y agrega un ambiente a los metrados desde un m
   await page.getByRole("button", { name: "Agregar 4 partidas" }).click();
   await expect(page.getByText(/Se agregaron 4 partidas/)).toBeVisible();
   await page.getByRole("link", { name: "Resumen y etapas" }).click();
-  await expect(stages.getByRole("link", { name: /Costos y Metrados/ })).toHaveText(/Completada/);
+  await expect(stages.getByRole("link", { name: /Presupuesto/ })).toHaveText(/Completada/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
 });

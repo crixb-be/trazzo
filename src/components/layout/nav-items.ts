@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, DraftingCompass, FolderOpen, Home, NotebookPen } from "lucide-react";
+import { BookOpen, Calculator, DraftingCompass, FolderOpen, Home, NotebookPen } from "@/components/ui/icons";
 
 export const NAV_ITEMS = [
   { href: "/", label: "Inicio", mobileLabel: "Inicio", icon: Home, match: ["/"] },

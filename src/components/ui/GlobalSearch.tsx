@@ -1,13 +1,21 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search } from "@/components/ui/icons";
 import { handleSearchShortcut } from "@/lib/ui/search-shortcut";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RNE_CARDS } from "@/data/seed-rne";
 
 import { searchCatalog } from "@/lib/search/catalog";
-import { useCards, useProjects, useFeeQuotes } from "@/lib/offline/hooks";
+import {
+  useCards,
+  useClients,
+  useProjects,
+  useFeeQuotes,
+  useLibraryDocuments,
+  useProjectDocuments,
+} from "@/lib/offline/hooks";
+import { LIBRARY_PATH } from "@/lib/normativa/library";
 
 export interface GlobalSearchProps {
   variant?: "header" | "inline";
@@ -34,8 +42,20 @@ export function GlobalSearch({
   const listId = useId();
   const cards = useCards(),
     projects = useProjects(),
-    quotes = useFeeQuotes();
-  const results = searchCatalog(query, cards.length ? cards : RNE_CARDS, projects ?? [], quotes);
+    quotes = useFeeQuotes(),
+    clients = useClients();
+  const searchDocuments = open && Boolean(query.trim());
+  const libraryDocuments = useLibraryDocuments(undefined, searchDocuments);
+  const projectDocuments = useProjectDocuments(undefined, searchDocuments);
+  const results = searchCatalog(
+    query,
+    cards.length ? cards : RNE_CARDS,
+    projects ?? [],
+    quotes,
+    [...(libraryDocuments?.rows ?? []), ...(projectDocuments?.rows ?? [])],
+    clients ?? [],
+  );
+  const selectedIndex = Math.min(activeIndex, Math.max(0, results.length - 1));
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent): void {
@@ -66,7 +86,21 @@ export function GlobalSearch({
   function selectResult(index: number): void {
     const card = results[index];
     if (!card) return;
-    router.push(card.href);
+    const localPath = card.href.startsWith(LIBRARY_PATH)
+      ? "/normativa"
+      : card.href.startsWith("/metrados?") && card.href.includes("&tab=expediente&documento=")
+        ? "/metrados"
+        : card.href.startsWith("/estudio?cliente=")
+          ? "/estudio"
+          : null;
+    if (localPath === window.location.pathname) {
+      window.history.pushState(null, "", card.href);
+      if (localPath === "/estudio") document.getElementById("clientes")?.scrollIntoView();
+    } else if (localPath && !navigator.onLine) {
+      window.location.assign(card.href);
+    } else {
+      router.push(card.href);
+    }
     setOpen(false);
     onDismiss?.();
   }
@@ -78,11 +112,11 @@ export function GlobalSearch({
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
+      setActiveIndex(Math.max(selectedIndex - 1, 0));
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      selectResult(activeIndex);
+      selectResult(selectedIndex);
     }
     if (event.key === "Escape") {
       setOpen(false);
@@ -122,8 +156,8 @@ export function GlobalSearch({
                 key={card.id}
                 type="button"
                 role="option"
-                aria-selected={index === activeIndex}
-                className={index === activeIndex ? "active" : ""}
+                aria-selected={index === selectedIndex}
+                className={index === selectedIndex ? "active" : ""}
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => selectResult(index)}
               >
@@ -133,7 +167,12 @@ export function GlobalSearch({
             ))
           ) : (
             <p className="muted small" role="option" aria-selected="false" aria-disabled="true">
-              {projects === undefined ? "Buscando en este espacio…" : "Sin resultados locales."}
+              {projects === undefined ||
+              clients === undefined ||
+              !libraryDocuments ||
+              !projectDocuments
+                ? "Buscando en este espacio…"
+                : "Sin resultados locales."}
             </p>
           )}
         </div>

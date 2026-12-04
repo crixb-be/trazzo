@@ -1,4 +1,4 @@
-import { Cloud, CloudAlert, CloudOff, CloudUpload } from "lucide-react";
+import { Cloud, CloudAlert, CloudOff, CloudUpload } from "@/components/ui/icons";
 import { expect, it } from "vitest";
 import { syncPresentation } from "./sync-presentation";
 import type { SyncStatus } from "./sync";

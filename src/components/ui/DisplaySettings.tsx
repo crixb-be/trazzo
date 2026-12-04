@@ -2,6 +2,7 @@
 
 import { TEXT_SIZE_OPTIONS, THEME_OPTIONS } from "@/lib/ui/display";
 import { useDisplay } from "@/lib/ui/use-display";
+import { UsageProfileSettings } from "./UsageProfileSettings";
 
 /** El tema y el tama?o de letra se guardan en este dispositivo. */
 export function DisplaySettings() {
@@ -46,6 +47,7 @@ export function DisplaySettings() {
           ))}
         </div>
       </fieldset>
+      <UsageProfileSettings />
     </div>
   );
 }

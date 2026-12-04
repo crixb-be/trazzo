@@ -1,18 +1,44 @@
 "use client";
 
 import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
-import { Download, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Cloud, Download, FileText, HardDrive, Plus, Trash2 } from "@/components/ui/icons";
 import type { jsPDF } from "jspdf";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, confirmDialog, EmptyState, PaywallModal, toast } from "@/components/ui";
 import { MATERIALS } from "@/data/seed-rne";
+import { budgetSummaryRows, computeBudget } from "@/lib/calculators/budget";
+import { formatPen } from "@/lib/calculators/fees";
+import {
+  buildBudgetExcel,
+  budgetColumns,
+  budgetLineCells,
+  budgetMaterialColumns,
+  budgetMaterialRows,
+  budgetMaterialsTitle,
+  csvCells,
+  scheduleHeaders,
+  scheduleNote,
+} from "@/lib/projects/budget-export";
+import { budgetPartida, migrateBudgetItems } from "@/lib/projects/budget-schema";
 import { chapterFor, computeProjectTotals, shoppingList } from "@/lib/calculators/takeoff";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { db, type Project, type Takeoff } from "@/lib/offline/db";
-import { useMaterials, useProjects, useTakeoffs, useSyncStatus } from "@/lib/offline/hooks";
+import {
+  db,
+  nextUpdatedAt,
+  type Project,
+  type ProjectBudget,
+  type Takeoff,
+} from "@/lib/offline/db";
+import {
+  useMaterials,
+  useProjectBudget,
+  useProjects,
+  useTakeoffs,
+  useSyncStatus,
+} from "@/lib/offline/hooks";
 import {
   clearActiveProject,
   getActiveProjectId,
@@ -22,17 +48,23 @@ import { ProjectHub } from "./ProjectHub";
 import {
   deleteProject,
   deleteTakeoff,
+  enqueue,
   saveProject,
   saveTakeoff,
   StaleTakeoffError,
 } from "@/lib/offline/repositories";
-import { describeSyncResult, describeSyncStatus, syncNow as runSync } from "@/lib/offline/sync";
+import { describeSyncResult, syncNow as runSync } from "@/lib/offline/sync";
 import { canCreateProject, canExportPdf } from "@/lib/plans/plans";
 import { useCurrentPlan } from "@/lib/plans/use-current-plan";
+import { ProjectBudgetSection } from "./ProjectBudgetSection";
 import { ProjectOverview } from "./ProjectOverview";
+import { ProjectChecklist } from "./ProjectChecklist";
+import { ProjectDocuments } from "./ProjectDocuments";
+import { useLegacyChecklistMigration } from "@/lib/studio/use-checklist-migration";
 import { QuickRoomGenerator } from "./QuickRoomGenerator";
 import { TakeoffExtras } from "./TakeoffExtras";
 import { ProjectDialog, ProjectList, type ProjectForm } from "./ProjectList";
+import { SampleProjectButton } from "./SampleProjectButton";
 import { TakeoffTable, type TakeoffDraft } from "./TakeoffTable";
 
 const emptyDraft: TakeoffDraft = {
@@ -46,30 +78,59 @@ const emptyDraft: TakeoffDraft = {
   unitPricePen: MATERIALS[0]?.ref_price_pen ?? 0,
 };
 
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const projectTabs = [
-  ["resumen", "Resumen y etapas"],
-  ["metrados", "Metrados y presupuesto"],
-  ["vinculos", "Cálculos y bitácora"],
+  ["resumen", "Resumen y etapas", "Resumen"],
+  ["metrados", "Metrados y presupuesto", "Presupuesto"],
+  ["vinculos", "Cálculos y bitácora", "Bitácora"],
+  ["expediente", "Expediente", "Expediente"],
 ] as const;
+
+const syncAgeFormat = new Intl.RelativeTimeFormat("es-PE");
+
+function formatSyncAge(timestamp: string, now: number): string {
+  const minutes = Math.floor((now - Date.parse(timestamp)) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 1) return "ahora";
+  if (minutes < 60) return syncAgeFormat.format(-minutes, "minute");
+  if (minutes < 1440) return syncAgeFormat.format(-Math.floor(minutes / 60), "hour");
+  return syncAgeFormat.format(-Math.floor(minutes / 1440), "day");
+}
 
 export function MetradosWorkspace() {
   const loadedProjects = useProjects();
+  useLegacyChecklistMigration(loadedProjects?.length);
+  const tabs = useRef<HTMLElement>(null);
   const projects = loadedProjects ?? [];
   const materials = useMaterials();
   const searchParams = useSearchParams();
   const sync = useSyncStatus();
+  const lastSync =
+    sync.configured && sync.signedIn && !sync.accountMismatch && !sync.pending && !sync.error
+      ? sync.lastSync
+      : null;
+  const [syncClock, setSyncClock] = useState(0);
   const selectedId = searchParams.get("project");
   const tab = projectTabs.find(([id]) => id === searchParams.get("tab"))?.[0] ?? "resumen";
   const [editor, setEditor] = useState<{ projectId: string; draft: TakeoffDraft }>();
   const [projectDialog, setProjectDialog] = useState<{ project: Project | null }>();
   const [paywall, setPaywall] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const { plan } = useCurrentPlan();
 
   const activeProject =
     projects.find((project) => project.id === selectedId) ?? projects[0] ?? null;
   const activeId = activeProject?.id ?? "";
   const projectTakeoffs = useTakeoffs(activeId);
+  const budget = useProjectBudget(activeId);
   const takeoffs = useMemo(
     () => projectTakeoffs.filter((row) => row.projectId === activeId),
     [projectTakeoffs, activeId],
@@ -83,6 +144,7 @@ export function MetradosWorkspace() {
     if (projectId) params.set("project", projectId);
     else params.delete("project");
     params.set("tab", panel);
+    params.delete("documento");
     return "/metrados?" + params.toString();
   }
 
@@ -96,6 +158,22 @@ export function MetradosWorkspace() {
     if (activeId) setActiveProject(activeId);
     setEditor((current) => (current && current.projectId !== activeId ? undefined : current));
   }, [activeId]);
+
+  useEffect(() => {
+    if (!lastSync) return;
+    const refresh = () => setSyncClock(Date.now());
+    refresh();
+    const interval = window.setInterval(refresh, 60_000);
+    return () => window.clearInterval(interval);
+  }, [lastSync]);
+
+  useEffect(() => {
+    const nav = tabs.current;
+    const selected = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && selected && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = selected.offsetLeft - nav.clientLeft;
+    }
+  }, [tab, activeId]);
 
   const totalLines = useMemo(
     () =>
@@ -114,6 +192,11 @@ export function MetradosWorkspace() {
     [catalog, takeoffs],
   );
   const totals = computeProjectTotals(totalLines);
+  const builtArea = activeProject?.builtArea;
+  const budgetResult = useMemo(
+    () => computeBudget(takeoffs, budget, builtArea, catalog),
+    [takeoffs, budget, builtArea, catalog],
+  );
 
   function openNewProject() {
     if (!canCreateProject(plan, projects.length)) setPaywall(true);
@@ -135,10 +218,10 @@ export function MetradosWorkspace() {
     if (!activeProject || !localDb || duplicating) return;
     setDuplicating(true);
     try {
-      const { name, location, typology, status, client, builtArea } = activeProject;
+      const { name, location, typology, status, client, clientId, builtArea } = activeProject;
       const copy = await localDb.transaction(
         "rw",
-        [localDb.projects, localDb.takeoffs, localDb.outbox],
+        [localDb.projects, localDb.takeoffs, localDb.budgets, localDb.outbox],
         async () => {
           const project = await saveProject({
             name: name + " (copia)",
@@ -146,14 +229,36 @@ export function MetradosWorkspace() {
             typology,
             status,
             client,
+            clientId,
             builtArea,
           });
           const lines = await localDb.takeoffs
             .where("projectId")
             .equals(activeProject.id)
             .toArray();
-          for (const line of lines)
-            await saveTakeoff({ ...line, id: undefined, projectId: project.id });
+          const sourceBudget = await localDb.budgets.get({ projectId: activeProject.id });
+          const keys = new Map<string, string>();
+          for (const line of lines) {
+            const duplicated = await saveTakeoff({ ...line, id: undefined, projectId: project.id });
+            keys.set(budgetPartida(line).key, budgetPartida(duplicated).key);
+          }
+          if (sourceBudget) {
+            const copy: ProjectBudget = {
+              ...sourceBudget,
+              id: project.id,
+              projectId: project.id,
+              items: Object.fromEntries(
+                Object.entries(migrateBudgetItems(sourceBudget.items, lines)).map(([key, item]) => [
+                  keys.get(key) ?? key,
+                  item,
+                ]),
+              ),
+              updatedAt: nextUpdatedAt(project.updatedAt),
+              syncState: "pending",
+            };
+            await localDb.budgets.put(copy);
+            await enqueue("budgets", "upsert", copy, copy.updatedAt);
+          }
           return project;
         },
       );
@@ -246,10 +351,10 @@ export function MetradosWorkspace() {
     await deleteTakeoff(takeoff.id);
   }
 
-  async function exportCsv(): Promise<void> {
+  function exportCsv(): void {
     if (!activeProject || !takeoffs.length) return;
 
-    const header = [
+    const takeoffHeader = [
       "Partida",
       "Material",
       "Unidad",
@@ -262,7 +367,7 @@ export function MetradosWorkspace() {
       "Total",
       "Subtotal PEN",
     ];
-    const rows = takeoffs.map((takeoff) => {
+    const takeoffRows = takeoffs.map((takeoff) => {
       const material = catalog.find((item) => item.code === takeoff.materialCode);
 
       return [
@@ -279,14 +384,43 @@ export function MetradosWorkspace() {
         takeoff.subtotalPen.toFixed(2),
       ];
     });
-    const escape = (value: string): string => '"' + value.replaceAll('"', '""') + '"';
-    const content =
-      "\uFEFF" + [header, ...rows].map((row) => row.map(escape).join(";")).join("\r\n");
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-    link.download = activeProject.name.replaceAll(" ", "-").toLowerCase() + "-metrados.csv";
-    link.click();
-    URL.revokeObjectURL(link.href);
+    const content = csvCells([
+      budgetColumns.map(({ header }) => header),
+      ...budgetResult.lines.map(budgetLineCells),
+      [],
+      ["Resumen del presupuesto", "S/"],
+      ...budgetSummaryRows(budgetResult.totals),
+      [],
+      [budgetMaterialsTitle],
+      budgetMaterialColumns.map(({ header }) => header),
+      ...budgetMaterialRows(budgetResult),
+      [],
+      ["Detalle de metrados"],
+      takeoffHeader,
+      ...takeoffRows,
+    ]);
+    download(
+      new Blob([content], { type: "text/csv;charset=utf-8" }),
+      activeProject.name.replaceAll(" ", "-").toLowerCase() + "-metrados.csv",
+    );
+  }
+
+  async function exportExcel(): Promise<void> {
+    if (!activeProject || !takeoffs.length || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const xlsx = await buildBudgetExcel(budgetResult);
+      download(
+        new Blob([xlsx], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+        activeProject.name.replaceAll(" ", "-").toLowerCase() + "-presupuesto.xlsx",
+      );
+    } catch {
+      toast("No se pudo exportar el presupuesto a Excel.", "error");
+    } finally {
+      setExportingExcel(false);
+    }
   }
 
   async function exportPdf(): Promise<void> {
@@ -306,37 +440,113 @@ export function MetradosWorkspace() {
     pdf.text(activeProject.name, 14, 34);
     pdf.text(activeProject.location || "Sin ubicación", 14, 40);
 
+    function sectionStart(title: string) {
+      const lastY =
+        (pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 40;
+      const needsPage = lastY + 35 > pdf.internal.pageSize.getHeight();
+      if (needsPage) pdf.addPage();
+      const y = needsPage ? 18 : lastY + 12;
+      pdf.setFontSize(10);
+      pdf.text(title, 14, y);
+      return y + 4;
+    }
+
+    const tableStyle = {
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [212, 163, 89] as [number, number, number] },
+    };
     autoTable(pdf, {
-      startY: 48,
+      ...tableStyle,
+      startY: sectionStart("Análisis de precios unitarios"),
+      head: [
+        [
+          "Partida",
+          "Capítulo",
+          "Metrado",
+          "Und.",
+          "Materiales / und.",
+          "Mano de obra / und.",
+          "Equipo y herr. / und.",
+          "Precio unitario",
+          "Parcial",
+        ],
+      ],
+      body: budgetResult.lines.map((line) => [
+        line.name,
+        line.chapter,
+        line.metrado?.toLocaleString("es-PE", { maximumFractionDigits: 3 }) ?? "—",
+        line.unit,
+        ...[
+          line.materialUnit,
+          line.laborUnit,
+          line.equipmentAndToolsUnit,
+          line.unitTotal,
+          line.partial,
+        ].map((amount) => (amount === null ? "—" : formatPen(amount))),
+      ]),
+    });
+    autoTable(pdf, {
+      ...tableStyle,
+      startY: sectionStart(budgetMaterialsTitle),
+      head: [budgetMaterialColumns.map(({ header }) => header)],
+      body: budgetMaterialRows(budgetResult).map(
+        ([name, chapter, material, quantity, unit, cost]) => [
+          name,
+          chapter,
+          material,
+          quantity.toLocaleString("es-PE", { maximumFractionDigits: 3 }),
+          unit,
+          formatPen(cost),
+        ],
+      ),
+    });
+    autoTable(pdf, {
+      ...tableStyle,
+      startY: sectionStart("Detalle de metrados"),
       head: [
         ["Partida", "Material", "Und.", "Cantidad", "Desperd.", "P. unit.", "Total", "Subtotal S/"],
       ],
       body: takeoffs.map((takeoff) => {
         const material = catalog.find((item) => item.code === takeoff.materialCode);
-
         return [
-          takeoff.partName,
+          budgetPartida(takeoff).name,
           material?.name ?? takeoff.materialCode,
           material?.unit ?? "",
           takeoff.quantity.toFixed(2),
           takeoff.wastePct.toFixed(1) + "%",
-          "S/ " + (takeoff.unitPricePen ?? material?.ref_price_pen ?? 0).toFixed(2),
+          formatPen(takeoff.unitPricePen ?? material?.ref_price_pen ?? 0),
           takeoff.total.toFixed(2),
-          takeoff.subtotalPen.toFixed(2),
+          formatPen(takeoff.subtotalPen),
         ];
       }),
-      foot: [["", "", "", "", "", "", "TOTAL", "S/ " + totals.grandTotal.toFixed(2)]],
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [212, 163, 89] },
+      foot: [["", "", "", "", "", "", "TOTAL", formatPen(totals.grandTotal)]],
     });
-
-    const finalY =
-      (pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 80;
+    autoTable(pdf, {
+      ...tableStyle,
+      startY: sectionStart("Resumen del presupuesto"),
+      head: [["Concepto", "Importe"]],
+      body: budgetSummaryRows(budgetResult.totals).map(([label, amount]) => [
+        label,
+        amount === null ? "Por calcular" : formatPen(amount),
+      ]),
+    });
+    autoTable(pdf, {
+      ...tableStyle,
+      startY: sectionStart("Cronograma valorizado"),
+      head: [scheduleHeaders],
+      body: budgetResult.schedule.map((period) => [
+        String(period.month),
+        formatPen(period.amount),
+        formatPen(period.accumulated),
+        period.accumulatedPct.toFixed(2) + " %",
+      ]),
+    });
+    const noteY = sectionStart(scheduleNote);
     pdf.setFontSize(8);
     pdf.text(
-      "Precios referenciales Lima 2026. Verifica rendimientos y precios en obra.",
+      "Precios referenciales Lima 2026. Verifica precios y rendimientos en obra.",
       14,
-      finalY + 14,
+      noteY + 2,
     );
     if (watermark) {
       const pages = pdf.getNumberOfPages();
@@ -361,34 +571,40 @@ export function MetradosWorkspace() {
     <div className="metrados-page">
       <header className="page-intro">
         {activeProject ? (
-          <p className="eyebrow project-page-label">Proyectos de obra</p>
-        ) : (
-          <h1 className="page-title" id="projects-heading">
-            Proyectos de obra
-          </h1>
-        )}
-        <div className="page-heading-row">
-          <div>
-            <p className="lead">
-              Gestiona el expediente de cada obra: ficha, etapas, metrados, presupuesto, cálculos y
-              bitácora.
-            </p>
-          </div>
-          {projects.length > 0 && (
-            <div className="inline-actions">
-              <span className="small muted" role="status">
-                {describeSyncStatus(sync)}
+          <>
+            <p className="eyebrow project-page-label">Proyectos de obra</p>
+            <div className="project-sync-status">
+              <span role="status">
+                {lastSync ? (
+                  <Cloud size={15} aria-hidden="true" />
+                ) : (
+                  <HardDrive size={15} aria-hidden="true" />
+                )}
+                {lastSync
+                  ? "Sincronizado · " + formatSyncAge(lastSync, syncClock)
+                  : "Guardado en este dispositivo"}
               </span>
-              <Button
-                size="sm"
-                disabled={!sync.online || sync.syncing}
-                onClick={() => void syncNow()}
-              >
-                <RefreshCw size={14} aria-hidden="true" /> Sincronizar ahora
-              </Button>
+              {sync.signedIn && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={!sync.online || sync.syncing || sync.accountMismatch}
+                  onClick={() => void syncNow()}
+                >
+                  {sync.syncing ? "Sincronizando…" : "Sincronizar"}
+                </Button>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <h1 className="page-title" id="projects-heading">
+              Proyectos de obra
+            </h1>
+            <p className="lead">Organiza el expediente de cada obra.</p>
+          </>
+        )}
       </header>
       <div className={"metrados-layout" + (activeProject ? "" : " metrados-empty")}>
         {activeProject && (
@@ -411,24 +627,23 @@ export function MetradosWorkspace() {
               title="Aún no tienes proyectos"
               description="Crea un proyecto para organizar sus partidas, cálculos y visitas."
               action={
-                <Button variant="primary" onClick={openNewProject}>
-                  <Plus size={16} aria-hidden="true" /> Crear proyecto
-                </Button>
+                <div className="project-empty-actions">
+                  <Button variant="primary" onClick={openNewProject}>
+                    <Plus size={16} aria-hidden="true" /> Crear proyecto
+                  </Button>
+                  {projects.length === 0 && <SampleProjectButton />}
+                </div>
               }
             />
           ) : (
             <>
-              <div className="project-header-card">
-                <div>
+              <div className="project-header-card project-title-block">
+                <div className="title-block-main">
                   <div className="eyebrow">
                     {projectTypologyLabel(activeProject.typology) || "Proyecto"} ·{" "}
                     {projectStatusLabel(activeProject.status)}
                   </div>
                   <h1 id="active-project-heading">{activeProject.name}</h1>
-                  <p className="muted small">
-                    {activeProject.location || "Sin ubicación"} ·{" "}
-                    {activeProject.client || "Sin cliente"}
-                  </p>
                   <div className="header-buttons">
                     <Button
                       size="sm"
@@ -447,29 +662,51 @@ export function MetradosWorkspace() {
                     </Button>
                   </div>
                 </div>
-                <div className="project-total">
-                  <span className="muted small">TOTAL REFERENCIAL</span>
-                  <strong className="mono">S/ {totals.grandTotal.toFixed(2)}</strong>
-                  <div className="header-buttons">
-                    <Button
-                      size="sm"
-                      disabled={!takeoffs.length}
-                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
-                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
-                      onClick={() => void exportCsv()}
-                    >
-                      <Download size={14} /> CSV
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!takeoffs.length}
-                      title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
-                      aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
-                      onClick={() => void exportPdf()}
-                    >
-                      <FileText size={14} /> PDF
-                    </Button>
+                <dl className="title-block-grid">
+                  <div>
+                    <dt>Cliente</dt>
+                    <dd>{activeProject.client || "Sin cliente"}</dd>
                   </div>
+                  <div>
+                    <dt>Ubicación</dt>
+                    <dd>{activeProject.location || "Sin ubicación"}</dd>
+                  </div>
+                  <div className="title-block-total">
+                    <dt>Total referencial</dt>
+                    <dd className="mono">
+                      {formatPen(budget ? budgetResult.totals.total : totals.grandTotal)}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="title-block-actions">
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={exportCsv}
+                  >
+                    <Download size={14} /> CSV
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={() => void exportPdf()}
+                  >
+                    <FileText size={14} /> PDF
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length || exportingExcel}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={() => void exportExcel()}
+                  >
+                    <Download size={14} aria-hidden="true" />{" "}
+                    {exportingExcel ? "Exportando…" : "Excel"}
+                  </Button>
                   {!takeoffs.length && (
                     <small className="muted" id="project-export-hint">
                       Agrega partidas para exportar
@@ -477,15 +714,22 @@ export function MetradosWorkspace() {
                   )}
                 </div>
               </div>
-              <nav className="segmented project-tabs" aria-label="Secciones del proyecto">
-                {projectTabs.map(([id, label]) => (
+              <nav
+                ref={tabs}
+                className="segmented project-tabs"
+                aria-label="Secciones del proyecto"
+              >
+                {projectTabs.map(([id, label, shortLabel]) => (
                   <Link
                     key={id}
                     href={projectHref(activeId, id)}
+                    aria-label={label}
                     aria-current={tab === id ? "page" : undefined}
                     scroll={false}
                   >
-                    {label}
+                    {tab === id && <Check size={14} aria-hidden="true" />}
+                    <span className="project-tab-label">{label}</span>
+                    <span className="project-tab-short-label">{shortLabel}</span>
                   </Link>
                 ))}
               </nav>
@@ -494,16 +738,17 @@ export function MetradosWorkspace() {
                   key={activeId}
                   project={activeProject}
                   takeoffs={takeoffs}
+                  budget={budget ? budgetResult : null}
                   takeoffsHref={projectHref(activeId, "metrados")}
+                  expedienteHref={projectHref(activeId, "expediente")}
                   onEdit={() => setProjectDialog({ project: activeProject })}
                 />
               )}
               {tab === "metrados" && (
-                <>
-                  <QuickRoomGenerator key={activeId} projectId={activeId} />
-                  <TakeoffExtras key={activeId} projectId={activeId} />
+                <Fragment key={activeId}>
+                  <QuickRoomGenerator projectId={activeId} />
+                  <TakeoffExtras projectId={activeId} />
                   <TakeoffTable
-                    key={activeId}
                     takeoffs={takeoffs}
                     materials={catalog}
                     draft={draft}
@@ -512,6 +757,11 @@ export function MetradosWorkspace() {
                     onSave={saveDraft}
                     onEdit={editTakeoff}
                     onDelete={(takeoff) => void removeTakeoff(takeoff)}
+                  />
+                  <ProjectBudgetSection
+                    projectId={activeId}
+                    budget={budget}
+                    result={budgetResult}
                   />
                   <Card className="project-budget">
                     <h3>Capítulos y compras</h3>
@@ -562,17 +812,18 @@ export function MetradosWorkspace() {
                       </>
                     )}
                   </Card>
-                </>
+                </Fragment>
               )}
               {tab === "vinculos" && <ProjectHub key={activeId} project={activeProject} />}
-              <div className="sync-strip">
-                <RefreshCw size={14} />
-                <span>
-                  {sync.lastSync
-                    ? "Última sync " + new Date(sync.lastSync).toLocaleString("es-PE")
-                    : "Solo local"}
-                </span>
-              </div>
+              {tab === "expediente" && (
+                <div className="project-expediente" key={activeId}>
+                  <ProjectChecklist projectId={activeId} />
+                  <ProjectDocuments
+                    projectId={activeId}
+                    documentId={searchParams.get("documento")}
+                  />
+                </div>
+              )}
             </>
           )}
         </section>

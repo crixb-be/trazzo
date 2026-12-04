@@ -1,8 +1,11 @@
-/** Screen preferences kept on the device: theme and text size. */
+/** Screen preferences and usage profile kept on the device. */
 
 export type ThemeMode = "dark" | "light";
 export type TextSize = "normal" | "grande" | "muy-grande";
 
+export type UsageProfile = "estudiante" | "profesional";
+
+export const USAGE_PROFILE_KEY = "trazzo-usage-profile";
 export const THEME_KEY = "trazzo-theme";
 export const TEXT_SIZE_KEY = "trazzo-text";
 export const DISPLAY_EVENT = "trazzo:display";
@@ -29,6 +32,10 @@ export function parseTextSize(value: string | null | undefined): TextSize {
   return value === "grande" || value === "muy-grande" ? value : "normal";
 }
 
+export function parseUsageProfile(value: string | null | undefined): UsageProfile {
+  return value === "estudiante" ? "estudiante" : "profesional";
+}
+
 export function nextTheme(current: ThemeMode): ThemeMode {
   return current === "dark" ? "light" : "dark";
 }
@@ -46,7 +53,9 @@ export function applyDisplay(theme: ThemeMode, textSize: TextSize): void {
   else root.dataset.text = textSize;
 }
 
-export function readDisplay(): { theme: ThemeMode; textSize: TextSize } {
+type DisplayPreferences = { theme: ThemeMode; textSize: TextSize; usageProfile: UsageProfile };
+
+export function readDisplay(): DisplayPreferences {
   try {
     const storedTheme = localStorage.getItem(THEME_KEY);
     const theme = parseTheme(storedTheme);
@@ -58,19 +67,25 @@ export function readDisplay(): { theme: ThemeMode; textSize: TextSize } {
         // El tema claro sigue disponible aunque falle la escritura.
       }
     }
-    return { theme, textSize };
+    return {
+      theme,
+      textSize,
+      usageProfile: parseUsageProfile(localStorage.getItem(USAGE_PROFILE_KEY)),
+    };
   } catch {
-    return { theme: "dark", textSize: "normal" };
+    return { theme: "dark", textSize: "normal", usageProfile: "profesional" };
   }
 }
 
-export function saveDisplay(next: { theme?: ThemeMode; textSize?: TextSize }): void {
+export function saveDisplay(next: Partial<DisplayPreferences>): void {
   const current = readDisplay();
   const theme = next.theme ?? current.theme;
   const textSize = next.textSize ?? current.textSize;
+  const usageProfile = next.usageProfile ?? current.usageProfile;
   try {
     localStorage.setItem(THEME_KEY, theme);
     localStorage.setItem(TEXT_SIZE_KEY, textSize);
+    localStorage.setItem(USAGE_PROFILE_KEY, usageProfile);
   } catch {
     // La selección se aplica durante la visita aunque falle el almacenamiento.
   }
@@ -81,7 +96,9 @@ export function saveDisplay(next: { theme?: ThemeMode; textSize?: TextSize }): v
     transitionTimeout = window.setTimeout(() => root.classList.remove("theme-transition"), 250);
   }
   applyDisplay(theme, textSize);
-  window.dispatchEvent(new CustomEvent(DISPLAY_EVENT, { detail: { theme, textSize } }));
+  window.dispatchEvent(
+    new CustomEvent(DISPLAY_EVENT, { detail: { theme, textSize, usageProfile } }),
+  );
 }
 
 /**

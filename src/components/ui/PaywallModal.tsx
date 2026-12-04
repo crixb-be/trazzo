@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, X } from "lucide-react";
+import { Lock, X } from "@/components/ui/icons";
 import { useState } from "react";
 import Link from "next/link";
 import { Modal } from "./Modal";

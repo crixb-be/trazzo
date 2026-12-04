@@ -66,8 +66,7 @@
 }
 
 .site-log-segments span,
-.site-log-chips .btn,
-.project-stage-marker {
+.site-log-chips .btn {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--surface-2);
@@ -92,8 +91,7 @@
 }
 
 .site-log-list ul,
-.site-log-photo-grid,
-.project-stage-list {
+.site-log-photo-grid {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -130,7 +128,6 @@
 }
 
 .site-log-photo-grid,
-.project-stage-list,
 .site-log-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -161,7 +158,6 @@
 
 /* Spans the whole Estudio grid so the remaining tools pair up below it. */
 
-.project-stage-list > li,
 .site-log-metrics > div {
   overflow-wrap: anywhere;
   min-width: 0;
@@ -169,39 +165,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
-}
-
-.project-stage-list > li[data-status="current"] {
-  border-color: var(--accent);
-}
-
-/* Marker and label side by side; a long label wraps next to the marker, never below it. */
-.project-stage-list li > a:first-child {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text);
-}
-
-.project-stage-list p {
-  margin-block: var(--space-1);
-}
-
-.project-stage-marker {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
-  font-size: var(--text-xs);
-}
-
-[data-status="done"] .project-stage-marker {
-  color: var(--ok);
-}
-
-[data-status="current"] .project-stage-marker {
-  color: var(--accent);
 }
 
 .quick-room-generator > summary {
@@ -228,10 +191,6 @@
 @media (min-width: 1100px) {
   .site-log-layout {
     grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
-  }
-
-  .project-stage-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

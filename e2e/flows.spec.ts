@@ -57,9 +57,12 @@ test("todas las pantallas principales abren sin conexión", async ({ page, conte
   await tabs.getByRole("link", { name: "Medidas de bolsillo" }).click();
   await expect(page).toHaveURL(/normativa\?tab=medidas&cat=Accesibilidad$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Medidas de bolsillo");
-  await tabs.getByRole("link", { name: "Fichas RNE" }).click();
+  await tabs.getByRole("link", { name: "Fichas", exact: true }).click();
   await expect(page).toHaveURL(/normativa\?cat=Accesibilidad$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Normativa para decidir");
+  await tabs.getByRole("link", { name: "Biblioteca" }).click();
+  await expect(page).toHaveURL(/normativa\?vista=biblioteca$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Biblioteca");
 });
 
 test("las fotos de obra se guardan en el proyecto", async ({ page }) => {

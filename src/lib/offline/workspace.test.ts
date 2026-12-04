@@ -193,6 +193,32 @@ describe("guest reconciliation", () => {
     });
   });
 
+  it("offers and moves local documents without queueing them for sync", async () => {
+    await source.documents.add({
+      id: "local.pdf",
+      name: "Ordenanza.pdf",
+      mime: "application/pdf",
+      size: 4,
+      blob: new Blob(["%PDF"], { type: "application/pdf" }),
+      scope: "library",
+      normCode: "A.020",
+      tags: [],
+      createdAt: older,
+    });
+    expect(await reconcileGuestOnSignIn(user)).toMatchObject({
+      offer: true,
+      data: { documents: 1, hasData: true },
+    });
+
+    await chooseGuestData(user, "move");
+
+    expect(await source.documents.count()).toBe(0);
+    expect(await target.outbox.count()).toBe(0);
+    const moved = await target.documents.get("local.pdf");
+    expect(moved).toMatchObject({ name: "Ordenanza.pdf", normCode: "A.020" });
+    expect(await moved?.blob.text()).toBe("%PDF");
+  });
+
   it("does not offer an empty guest catalogue", async () => {
     expect(await reconcileGuestOnSignIn(user)).toMatchObject({
       offer: false,
@@ -363,6 +389,7 @@ describe("describeGuestData", () => {
     projects,
     quotes,
     visits,
+    documents: 0,
     hasData: true,
   });
 
@@ -375,6 +402,12 @@ describe("describeGuestData", () => {
     );
     expect(describeGuestData(data(0, 2, 1))).toBe(
       "Sin cuenta, en este dispositivo hay: 2 cotizaciones y 1 visita de obra.",
+    );
+  });
+
+  it("names local documents in the transfer prompt", () => {
+    expect(describeGuestData({ ...data(0, 0, 0), documents: 2 })).toBe(
+      "Sin cuenta, en este dispositivo hay: 2 documentos.",
     );
   });
 

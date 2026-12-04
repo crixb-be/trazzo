@@ -1,13 +1,14 @@
 import { DEFAULT_MATERIAL_INPUT, type MaterialMode } from "@/data/rendimientos";
 import type { Material } from "@/data/seed-rne";
 import type { Takeoff } from "@/lib/offline/db";
+import { recipeBudgetKey } from "@/lib/projects/budget-schema";
 import { computeMaterials } from "./materials/quantities";
 
-interface RoomPart {
+export interface RoomPart {
   id: MaterialMode;
   name: string;
   chapter: string;
-  area: number;
+  metrado: number;
   /** Layer thickness in metres, when the recipe depends on it (falso piso / contrapiso). */
   thickness?: number;
 }
@@ -44,11 +45,15 @@ function withSlabThickness(part: Omit<RoomPart, "thickness">, cm: number): RoomP
  */
 export function recipePart(
   partida: { id: MaterialMode; name: string; chapter: string },
-  area: number,
+  metrado: number,
   slabThicknessCm: number = DEFAULT_SLAB_THICKNESS_CM,
 ): RoomPart {
-  if (!Number.isFinite(area) || area <= 0) throw new Error("Ingresa un área mayor que cero.");
-  const part = { id: partida.id, name: partida.name, chapter: partida.chapter, area };
+  if (!Number.isFinite(metrado) || metrado <= 0) {
+    const quantity =
+      partida.id === "concreto" ? "un volumen" : partida.id === "acero" ? "un peso" : "un área";
+    throw new Error("Ingresa " + quantity + " mayor que cero.");
+  }
+  const part = { id: partida.id, name: partida.name, chapter: partida.chapter, metrado };
   return partida.id === "contrapiso" ? withSlabThickness(part, slabThicknessCm) : part;
 }
 
@@ -74,13 +79,13 @@ export function rectangularRoomParts({
     throw new Error("Las áreas están fuera de rango.");
   }
   return [
-    { id: "muro", name: "Muro de perímetro", chapter: "Albañilería", area: walls },
+    { id: "muro", name: "Muro de perímetro", chapter: "Albañilería", metrado: walls },
     withSlabThickness(
-      { id: "contrapiso", name: "Falso piso / contrapiso", chapter: "Pisos", area: floor },
+      { id: "contrapiso", name: "Falso piso / contrapiso", chapter: "Pisos", metrado: floor },
       slabThicknessCm,
     ),
-    { id: "ceramico", name: "Acabado de piso", chapter: "Acabados", area: floor },
-    { id: "losa", name: "Cubierta / losa", chapter: "Estructuras", area: floor },
+    { id: "ceramico", name: "Acabado de piso", chapter: "Acabados", metrado: floor },
+    { id: "losa", name: "Cubierta / losa", chapter: "Estructuras", metrado: floor },
   ];
 }
 
@@ -90,7 +95,9 @@ export function roomPartTakeoffs(
 ): Omit<Takeoff, "id" | "projectId" | "updatedAt" | "syncState">[] {
   const input = {
     ...DEFAULT_MATERIAL_INPUT,
-    area: part.area,
+    area: part.metrado,
+    volume: part.metrado,
+    steelQuantity: part.metrado,
     ...(part.thickness !== undefined ? { thickness: part.thickness } : {}),
   };
   return computeMaterials(part.id, input).map((row) => {
@@ -99,7 +106,7 @@ export function roomPartTakeoffs(
     const subtotalPen = Math.round(row.quantity * material.ref_price_pen * 100) / 100;
     if (!Number.isFinite(subtotalPen)) throw new Error("El costo está fuera de rango.");
     return {
-      partName: `[${part.chapter}] ${part.name} · ${material.name}`,
+      partName: `${recipeBudgetKey(part.chapter, part.name)} · ${material.name}`,
       materialCode: material.code,
       length: 0,
       width: 0,

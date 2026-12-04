@@ -1,6 +1,6 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { Star } from "@/components/ui/icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Chip } from "@/components/ui/Chip";
 
@@ -43,7 +43,7 @@ export function SectorFilters<Id extends string>({
         ref={row}
       >
         <Chip active={favorites} aria-pressed={favorites} onClick={onToggleFavorites}>
-          <Star size={14} fill={favorites ? "currentColor" : "none"} aria-hidden="true" />
+          <Star size={14} weight={favorites ? "fill" : "regular"} aria-hidden="true" />
           Favoritas
         </Chip>
         {options.map(({ id, label }) => {

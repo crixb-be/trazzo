@@ -1,16 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, ChevronDown, Lock, MessageSquare, SlidersHorizontal } from "lucide-react";
+import {
+  Calculator,
+  ChevronDown,
+  FileText,
+  Lock,
+  MessageSquare,
+  SlidersHorizontal,
+} from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, NumberField, PaywallModal } from "@/components/ui";
-import { VerificationBadge } from "@/components/ui/VerificationBadge";
+import { toast } from "@/components/ui/Feedback";
 import { ShareResult } from "@/components/ui/ShareResult";
 import { RneDiagram, type DiagramOverrides } from "@/components/svg-diagrams";
 import { isVerifiedSource } from "@/data/rne/verification";
 import { RNE_CARDS } from "@/data/seed-rne";
-import { useCard, useCards } from "@/lib/offline/hooks";
+import { useCard, useCards, useLibraryDocuments } from "@/lib/offline/hooks";
+import { openDocument } from "@/lib/offline/documents";
+import { getLibraryNorm } from "@/lib/normativa/library";
+import { OfficialSourceLinks } from "./OfficialSourceLinks";
 import { canUseProCards } from "@/lib/plans/plans";
 import { cardSheet } from "@/lib/share/result-sheet";
 import { calculatorForCard } from "@/lib/normativa/calculator-links";
@@ -29,6 +39,7 @@ export function NormativeDetail({ slug }: { slug: string }) {
   const localCard = useCard(slug);
   const allCards = useCards();
   const card = localCard ?? RNE_CARDS.find((candidate) => candidate.slug === slug);
+  const documents = useLibraryDocuments(card?.norm_code, Boolean(card));
   const [overrides, setOverrides] = useState<DiagramOverrides>({});
   const [showParameters, setShowParameters] = useState(false);
   const [showLegal, setShowLegal] = useState(false);
@@ -42,6 +53,11 @@ export function NormativeDetail({ slug }: { slug: string }) {
   }, [slug]);
   if (!card) return <DetailState message="No encontramos esta ficha normativa." />;
 
+  const norm = getLibraryNorm(card.norm_code);
+  const verified = isVerifiedSource(card);
+  const taggedDocuments = documents?.rows.filter(({ normCode }) => normCode === card.norm_code);
+  const myDocument =
+    taggedDocuments?.find(({ mime }) => mime === "application/pdf") ?? taggedDocuments?.[0];
   const body = parseBodyBlocks(card.body);
   const firstParagraph = body.find((block) => block.kind === "paragraph")?.text ?? "";
   const calculatorTab = calculatorForCard(card.slug);
@@ -119,10 +135,46 @@ export function NormativeDetail({ slug }: { slug: string }) {
               ? "Quitar favorito"
               : "Guardar favorito"}
           </Button>
-          <div className="detail-source small muted">
-            <span>Fuente: {card.source_resolution || card.edition}</span>
-            <VerificationBadge source={card} />
-          </div>
+          <section className="norm-detail-source">
+            <div className="norm-source-heading">
+              <h2>Fuente</h2>
+              <span className={"norm-source-status" + (verified ? " is-verified" : "")}>
+                {verified ? "Fuente verificada" : "Por verificar"}
+              </span>
+            </div>
+            <dl className="norm-source-metadata small">
+              <div>
+                <dt>Edición</dt>
+                <dd>{card.edition}</dd>
+              </div>
+              <div>
+                <dt>Resolución</dt>
+                <dd>{card.source_resolution || "Por confirmar"}</dd>
+              </div>
+            </dl>
+            {norm && <OfficialSourceLinks links={norm.officialLinks} />}
+            {myDocument && (
+              <div className="norm-library-actions">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    try {
+                      openDocument(myDocument);
+                    } catch (error) {
+                      toast(
+                        error instanceof Error ? error.message : "No se pudo abrir el documento.",
+                        "error",
+                      );
+                    }
+                  }}
+                >
+                  <FileText size={16} aria-hidden="true" /> Abrir mi PDF
+                </Button>
+                <span className="muted small norm-source-filename">{myDocument.name}</span>
+              </div>
+            )}
+          </section>
           {card.is_pro && (
             <div className="card-badges">
               <Badge variant="pro">
@@ -189,7 +241,7 @@ export function NormativeDetail({ slug }: { slug: string }) {
                 {showLegal && (
                   <div>
                     <p>{card.legal_note}</p>
-                    {!isVerifiedSource(card) && <p className="legal">{legalDisclaimer}</p>}
+                    {!verified && <p className="legal">{legalDisclaimer}</p>}
                   </div>
                 )}
               </div>

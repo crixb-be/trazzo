@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DoorOpen } from "lucide-react";
+import { DoorOpen } from "@/components/ui/icons";
 import { Card, NumberField, Select } from "@/components/ui";
 import { StairStep } from "@/components/svg-diagrams/StairStep";
 import { computeStair } from "@/lib/calculators/stairs";

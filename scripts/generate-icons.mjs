@@ -4,9 +4,9 @@ import sharp from "sharp";
 import { BRAND_GROUND, LOGO, mark, tile } from "./brand.mjs";
 
 /**
- * Every TRAZZO icon comes from one source: assets/logo.png, the gold T on transparency.
+ * Every TRAZZO icon comes from one source: assets/logo.png, the white T on transparency.
  * The same file feeds the native icons through `npm run icons:native`, which lays it on
- * the same BRAND_GROUND (#0f1115).
+ * the same BRAND_GROUND (#1f4bd1).
  *
  *   public/brand/trazo-mark.png   transparent; the in-app mark (sidebar, header, login,
  *                                 avatars), tinted per theme through a CSS mask

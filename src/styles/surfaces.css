@@ -448,6 +448,19 @@
   font-size: var(--text-field);
   margin: 6px 0 14px;
 }
+.project-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.project-empty-actions .sample-project-button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
 .project-sidebar .project-list {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -463,11 +476,17 @@
   gap: 9px;
   align-items: center;
 }
-.project-list-item.active,
 .project-list-item:hover {
   color: var(--text);
   background: var(--surface-2);
   border-color: var(--border);
+}
+.project-list-item.active {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.project-list-item.active > button > svg {
+  color: var(--accent);
 }
 /* Keep the takeoff table readable within the project column. */
 .takeoff-table-wrap {
@@ -870,6 +889,194 @@
   }
 }
 
+.takeoff-budget,
+.takeoff-budget-card,
+.takeoff-budget-lines > li > *,
+.takeoff-budget-fields > * {
+  min-width: 0;
+}
+
+.takeoff-budget {
+  overflow-wrap: anywhere;
+}
+.takeoff-budget h3,
+.takeoff-budget h4,
+.takeoff-budget h5,
+.takeoff-budget-modal h3 {
+  font-weight: 700;
+}
+.takeoff-budget-card,
+.takeoff-budget-stack {
+  display: grid;
+  gap: 12px;
+}
+.takeoff-budget-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+}
+.takeoff-budget-fields .input,
+.takeoff-budget-modal .input {
+  width: 100%;
+  min-width: 0;
+}
+.takeoff-budget-igv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.takeoff-budget-igv button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+.takeoff-budget-igv button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.takeoff-budget-igv svg {
+  color: var(--accent);
+}
+.takeoff-budget-igv button:disabled {
+  cursor: default;
+}
+.takeoff-budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.takeoff-budget-lines {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.takeoff-budget-lines > li {
+  display: grid;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.takeoff-budget-lines > li > button {
+  justify-self: start;
+}
+.takeoff-budget-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+.takeoff-budget-tags .badge {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.takeoff-budget-materials > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.takeoff-budget-materials > ul {
+  padding-inline-start: var(--space-4);
+  margin-block: var(--space-2) 0;
+}
+.takeoff-budget-materials li + li {
+  margin-top: var(--space-1);
+}
+.takeoff-budget-costs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.takeoff-budget-costs dt {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+.takeoff-budget-costs dd,
+.takeoff-budget-summary dd,
+.takeoff-budget-schedule td {
+  font-variant-numeric: tabular-nums;
+}
+.takeoff-budget-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+}
+.takeoff-budget-summary > div > dd {
+  text-align: end;
+}
+.takeoff-budget-total {
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.takeoff-budget-schedule {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.takeoff-budget-schedule th,
+.takeoff-budget-schedule td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.takeoff-budget-schedule td > span {
+  display: block;
+}
+.takeoff-budget-bar {
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.takeoff-budget-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.modal.takeoff-budget-modal {
+  width: min(100%, 640px);
+  max-width: 640px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: clamp(14px, 4vw, 28px);
+}
+
+@media (min-width: 720px) {
+  .takeoff-budget-costs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .takeoff-budget-lines > li {
+    grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr) auto;
+    align-items: center;
+  }
+  .takeoff-budget-materials {
+    grid-column: 1 / -1;
+  }
+}
+
 .project-header-card {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
@@ -923,6 +1130,27 @@
   line-height: 1.18;
   overflow-wrap: anywhere;
 }
+.project-sync-status,
+.project-sync-status > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.project-sync-status {
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+  row-gap: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.project-sync-status svg {
+  flex: none;
+  color: var(--accent);
+}
+html .project-sync-status .btn {
+  color: var(--accent);
+  padding-inline: var(--space-2);
+}
 .project-selector,
 .project-header-card .project-mobile-delete {
   display: none;
@@ -941,10 +1169,14 @@
   .project-selector {
     display: block;
   }
-  .project-selector .share-menu-trigger {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    text-align: left;
+  html .project-selector .share-menu-trigger {
+    border-radius: var(--radius-pill);
+  }
+  html .project-selector .share-menu-trigger[aria-expanded="true"] {
+    background: var(--accent-soft);
+  }
+  .project-selector .share-menu-trigger svg {
+    color: var(--accent);
   }
   .project-selector svg {
     flex: none;
@@ -952,4 +1184,218 @@
   .project-header-card .project-mobile-delete {
     display: inline-flex;
   }
+}
+
+.share-menu-panel button[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.share-menu-panel button[aria-current="true"] svg {
+  color: var(--accent);
+}
+
+.segmented.project-tabs {
+  display: flex;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--space-1);
+  scrollbar-width: thin;
+}
+html .project-tabs a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  scroll-snap-align: start;
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-3);
+}
+html .project-tabs a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.project-tabs a[aria-current="page"] svg {
+  flex: none;
+  color: var(--accent);
+}
+.project-tab-short-label {
+  display: none;
+}
+@media (max-width: 640px) {
+  html .project-tabs a {
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+  .project-tab-label {
+    display: none;
+  }
+  .project-tab-short-label {
+    display: inline;
+  }
+}
+
+.project-expediente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+@media (min-width: 1100px) {
+  .project-expediente {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.project-expediente-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.project-expediente-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.project-expediente-card :is(h2, p) {
+  margin: 0;
+}
+.project-expediente-card h2 {
+  font-size: var(--text-field);
+}
+.project-expediente-card progress {
+  width: 100%;
+  height: var(--space-2);
+  accent-color: var(--accent);
+}
+.project-checklist-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+}
+.project-checklist-group legend {
+  font-weight: 650;
+}
+.project-checklist-item {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.project-checklist-item[data-checked="true"] {
+  background: var(--accent-soft);
+}
+.project-checklist-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  cursor: pointer;
+}
+.project-checklist-box {
+  display: grid;
+  position: relative;
+  flex: none;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+}
+.project-checklist-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.project-checklist-box svg {
+  visibility: hidden;
+}
+.project-checklist-box input:checked + svg {
+  visibility: visible;
+}
+.project-checklist-box:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.project-checklist-note {
+  margin-inline-start: calc(1.2rem + var(--space-2));
+}
+.project-checklist-note summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.project-checklist-note form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.project-checklist-note .field {
+  width: 100%;
+}
+.studio-card.project-studio-expediente {
+  padding: 0;
+}
+
+.project-document-upload {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.project-document-chips,
+.project-document-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.project-document-chips .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+}
+.project-document-chips .chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.project-document-chips .chip[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.project-document-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.project-document-list li {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.project-document-list li:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.project-document-name {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
 }

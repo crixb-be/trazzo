@@ -8,7 +8,7 @@ import { computeMaterials } from "./materials/quantities";
 describe("ambiente rectangular", () => {
   const size = { length: 5, width: 3, height: 2.5 };
   it("calcula los muros perimetrales, contrapiso, acabado y losa", () => {
-    expect(rectangularRoomParts(size).map(({ id, area }) => [id, area])).toEqual([
+    expect(rectangularRoomParts(size).map(({ id, metrado }) => [id, metrado])).toEqual([
       ["muro", 40],
       ["contrapiso", 15],
       ["ceramico", 15],
@@ -55,7 +55,7 @@ describe("ambiente rectangular", () => {
     for (const part of rectangularRoomParts(size)) {
       const recipe = computeMaterials(part.id, {
         ...DEFAULT_MATERIAL_INPUT,
-        area: part.area,
+        area: part.metrado,
         ...(part.thickness !== undefined ? { thickness: part.thickness } : {}),
       });
       const lines = roomPartTakeoffs(part, MATERIALS);
@@ -94,11 +94,27 @@ describe("partida con receta", () => {
 
   it("no cambia las demás recetas aunque se indique un espesor", () => {
     const part = recipePart(partida("tarrajeo"), 20, 10);
-    expect(part).toEqual({ id: "tarrajeo", name: "Tarrajeo", chapter: "Revestimientos", area: 20 });
+    expect(part).toEqual({
+      id: "tarrajeo",
+      name: "Tarrajeo",
+      chapter: "Revestimientos",
+      metrado: 20,
+    });
     expect(roomPartTakeoffs(part, MATERIALS).map(({ quantity }) => quantity)).toEqual(
       computeMaterials("tarrajeo", { ...DEFAULT_MATERIAL_INPUT, area: 20 }).map(
         ({ quantity }) => quantity,
       ),
+    );
+  });
+
+  it.each([
+    ["concreto", { volume: 2.5 }],
+    ["acero", { steelQuantity: 2.5 }],
+  ] as const)("usa el metrado ingresado para %s", (id, input) => {
+    expect(
+      roomPartTakeoffs(recipePart(partida(id), 2.5), MATERIALS).map(({ quantity }) => quantity),
+    ).toEqual(
+      computeMaterials(id, { ...DEFAULT_MATERIAL_INPUT, ...input }).map(({ quantity }) => quantity),
     );
   });
 

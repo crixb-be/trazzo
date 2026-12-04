@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { NO_FLASH_DISPLAY_SCRIPT } from "@/lib/ui/display";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-grotesk",
+  display: "swap",
+});
 
 const SITE_URL = "https://trazzo-jade.vercel.app";
 const TITLE = "TRAZZO · Del estudio a la obra";
@@ -61,8 +67,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#121316" },
-    { media: "(prefers-color-scheme: light)", color: "#F6F5F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0E15" },
+    { media: "(prefers-color-scheme: light)", color: "#EEF2F7" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -73,7 +79,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`dark ${inter.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="es"
+      className={`dark ${inter.variable} ${mono.variable} ${grotesk.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_DISPLAY_SCRIPT }} />
       </head>

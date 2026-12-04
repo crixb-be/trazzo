@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "@/components/ui/icons";
 import { useEffect, useRef } from "react";
 import { Button, toast } from "@/components/ui";
 import { fileToPhotoDataUrl, isNativeApp, takeNativePhoto } from "@/lib/native/camera";

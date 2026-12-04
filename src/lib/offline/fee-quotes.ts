@@ -6,13 +6,14 @@ import {
   type PaymentInstallment,
   type PaymentPreset,
 } from "@/lib/calculators/fees";
-import { createLocalUuid, db, nextUpdatedAt, type FeeQuote } from "./db";
+import { createLocalUuid, db, nextUpdatedAt, type ContractTerms, type FeeQuote } from "./db";
 import { scheduleSync } from "./sync";
 
 export interface FeeQuoteDraft {
   documentType: "propuesta" | "cotizacion";
   projectName: string;
   clientName: string;
+  clientId?: string;
   clientDocument: string;
   location: string;
   signerName: string;
@@ -22,6 +23,7 @@ export interface FeeQuoteDraft {
   schedule: Milestone[];
   payment: { presetId: PaymentPreset["id"]; installments: PaymentInstallment[] };
   conditions: string[];
+  contract?: ContractTerms;
 }
 
 export async function nextQuoteCode(date = new Date()): Promise<string> {
@@ -51,8 +53,10 @@ export async function saveFeeQuote(
     async () => {
       const existing = options.id ? await localDb.fee_quotes.get(options.id) : undefined;
       const now = nextUpdatedAt(existing?.updatedAt);
+      const contract = draft.contract ?? existing?.contract;
       const row: FeeQuote = {
         ...draft,
+        ...(contract ? { contract } : {}),
         id: options.id ?? createLocalUuid(),
         code: options.code ?? existing?.code ?? (await nextQuoteCode()),
         createdAt: options.createdAt ?? existing?.createdAt ?? now,
@@ -72,6 +76,32 @@ export async function saveFeeQuote(
   return quote;
 }
 
+export async function saveFeeQuoteContract(
+  version: Pick<FeeQuote, "id" | "updatedAt">,
+  contract: ContractTerms,
+): Promise<FeeQuote> {
+  if (!db) throw new Error("La base local no está disponible.");
+  const localDb = db;
+  const saved = await localDb.transaction("rw", [localDb.fee_quotes, localDb.outbox], async () => {
+    const quote = await localDb.fee_quotes.get(version.id);
+    if (!quote || quote.updatedAt !== version.updatedAt) {
+      throw new Error("La cotización cambió. Vuelve a intentar con la versión actualizada.");
+    }
+    const updatedAt = nextUpdatedAt(quote.updatedAt);
+    const row: FeeQuote = { ...quote, contract, updatedAt, syncState: "pending" };
+    await localDb.fee_quotes.put(row);
+    await localDb.outbox.add({
+      table: "fee_quotes",
+      op: "upsert",
+      payload: row,
+      createdAt: updatedAt,
+    });
+    return row;
+  });
+  scheduleSync();
+  return saved;
+}
+
 export async function duplicateFeeQuote(id: string): Promise<FeeQuote> {
   if (!db) throw new Error("La base local no está disponible.");
   const localDb = db;
@@ -86,6 +116,7 @@ export async function duplicateFeeQuote(id: string): Promise<FeeQuote> {
         signerName: original.signerName ?? "",
         signerDocument: original.signerDocument ?? "",
         projectName: original.projectName + " (copia)",
+        contract: original.contract && { ...original.contract, generatedAt: undefined },
       },
       { createdAt: new Date().toISOString() },
     );

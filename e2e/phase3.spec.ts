@@ -20,7 +20,10 @@ test("tema claro y tamaño de letra se aplican y se conservan", async ({ page })
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await page.getByRole("button", { name: /Tema Claro/ }).click();
+  // El tema ya no está en la cabecera: se cambia desde Cuenta › Pantalla.
+  await expect(page.getByRole("button", { name: /Tema Claro/ })).toHaveCount(0);
+  await page.goto("/cuenta");
+  await page.getByRole("radio", { name: "Oscuro" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 

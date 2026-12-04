@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ExternalLink, UserRound } from "lucide-react";
+import { BookOpen, ExternalLink, UserRound } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import type { UIMessage } from "ai";
 import { parseMarkdown, type InlineNode, type MarkdownBlock } from "@/lib/chat/markdown";

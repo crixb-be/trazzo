@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, ImageDown } from "lucide-react";
+import { FileText, ImageDown } from "@/components/ui/icons";
 import { useRef, useState } from "react";
 import { useStudioProfile } from "@/lib/offline/hooks";
 import { canExportCleanProposal } from "@/lib/plans/plans";

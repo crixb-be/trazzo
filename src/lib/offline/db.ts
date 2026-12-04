@@ -8,6 +8,8 @@ import type {
   PaymentPreset,
 } from "@/lib/calculators/fees";
 
+export const SAMPLE_PROJECT_KEY = "project:sample";
+
 export type SyncState = "local" | "pending" | "synced";
 export type ProjectStatus = "activo" | "pausado" | "cerrado";
 
@@ -17,8 +19,23 @@ export interface Project {
   location: string;
   typology: string;
   client: string;
+  /** Device-only link to the agenda. The project syncs only the client name. */
+  clientId?: string;
   builtArea: number | null;
   status: ProjectStatus;
+  updatedAt: string;
+  syncState: SyncState;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  document: string;
+  email: string;
+  phone: string;
+  address: string;
+  notes: string;
+  createdAt: string;
   updatedAt: string;
   syncState: SyncState;
 }
@@ -36,6 +53,46 @@ export interface Takeoff {
   total: number;
   subtotalPen: number;
   unitPricePen?: number;
+  updatedAt: string;
+  syncState: SyncState;
+}
+
+export interface BudgetCrew {
+  operario: number;
+  oficial: number;
+  peon: number;
+}
+
+export interface BudgetItem {
+  /** Missing in legacy recipes or when a standalone row uses its takeoff quantity. */
+  metrado?: number;
+  unit?: string;
+  yieldPerDay: number;
+  crew: BudgetCrew;
+  equipmentPen: number;
+  chapter?: string;
+  startWeek?: number;
+  durationWeeks?: number;
+}
+
+export interface ProjectBudget {
+  id: string;
+  projectId: string;
+  overheadPct: number;
+  profitPct: number;
+  igv: boolean;
+  toolsPct: number;
+  wages: BudgetCrew;
+  items: Record<string, BudgetItem>;
+  updatedAt: string;
+  syncState: SyncState;
+}
+
+export interface ProjectChecklist {
+  id: string;
+  projectId: string;
+  checked: Record<string, { at: string }>;
+  notes?: Record<string, string>;
   updatedAt: string;
   syncState: SyncState;
 }
@@ -61,8 +118,27 @@ export interface StudioProfile {
 }
 
 export type OutboxTable =
-  "projects" | "takeoffs" | "fee_quotes" | "project_notes" | "project_photos" | "site_logs";
+  | "projects"
+  | "takeoffs"
+  | "fee_quotes"
+  | "clients"
+  | "project_notes"
+  | "project_photos"
+  | "site_logs"
+  | "budgets"
+  | "checklists";
 export type OutboxOperation = "upsert" | "delete";
+
+export interface ContractTerms {
+  clientAddress: string;
+  professionalAddress: string;
+  professionalDocument: string;
+  startDate: string;
+  revisionsIncluded: number;
+  approvalDays: number;
+  city: string;
+  generatedAt?: string;
+}
 
 export interface FeeQuote {
   id: string;
@@ -70,6 +146,7 @@ export interface FeeQuote {
   documentType?: "propuesta" | "cotizacion";
   projectName: string;
   clientName: string;
+  clientId?: string;
   /** DNI or RUC of the client, shown under their signature. */
   clientDocument?: string;
   location: string;
@@ -81,6 +158,7 @@ export interface FeeQuote {
   schedule: Milestone[];
   payment: { presetId: PaymentPreset["id"]; installments: PaymentInstallment[] };
   conditions: string[];
+  contract?: ContractTerms;
   totals: { subtotal: number; taxAmount: number; total: number };
   createdAt: string;
   updatedAt: string;
@@ -131,6 +209,19 @@ export interface ProjectLink {
   projectId: string;
 }
 
+export interface LocalDocument {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  blob: Blob;
+  scope: "library" | "project";
+  projectId?: string;
+  normCode?: string;
+  tags: string[];
+  createdAt: string;
+}
+
 export type SiteVisitType = "apertura" | "visita" | "cierre";
 export type SiteLogTopic =
   "linderos" | "suelos" | "estructuras" | "arquitectura" | "instalaciones" | "seguridad";
@@ -165,6 +256,7 @@ export class TrazzoDB extends Dexie {
   meta!: Table<Meta, string>;
   outbox!: Table<Outbox, number>;
   fee_quotes!: Table<FeeQuote, string>;
+  clients!: Table<Client, string>;
   studio_profile!: Table<StudioProfile, string>;
 
   library_activity!: Table<{ slug: string; favorite: boolean; visitedAt: string }, string>;
@@ -175,8 +267,15 @@ export class TrazzoDB extends Dexie {
   /** Site photos taken for a project. */
   project_photos!: Table<ProjectPhoto, string>;
   site_logs!: Table<SiteLog, string>;
+  documents!: Table<LocalDocument, string>;
+  budgets!: Table<ProjectBudget, string>;
+  checklists!: Table<ProjectChecklist, string>;
   constructor(name = "TrazzoDB") {
     super(name);
+    this.version(14).stores({ clients: "id,updatedAt,syncState" });
+    this.version(13).stores({ checklists: "id,&projectId,updatedAt,syncState" });
+    this.version(12).stores({ budgets: "id,&projectId,updatedAt,syncState" });
+    this.version(11).stores({ documents: "id,scope,projectId,normCode,createdAt" });
     this.version(10)
       .stores({ project_options: null })
       .upgrade(async (transaction) => {

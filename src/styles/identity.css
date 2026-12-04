@@ -1,0 +1,359 @@
+/*
+ * Identidad TRAZZO «Plano» — la última capa del sistema visual.
+ *
+ * TRAZZO se viste como un plano técnico, no como una app de tarjetas blandas:
+ *   - Color: azul cobalto (tinta de plano) sobre grafito frío / papel azulado.
+ *     Nada de dorados, ocres ni beiges.
+ *   - Forma: se conservan las curvas amables de TRAZZO (tarjetas de 18–20 px,
+ *     botones y chips en píldora); las superficies llevan filo de 1 px en lugar
+ *     de sombras difusas.
+ *   - Letra: títulos en Space Grotesk; etiquetas como cotas (línea + mono).
+ *   - Navegación móvil: barra acoplada al borde, con marca de cota sobre el
+ *     ítem activo e icono relleno; sin burbuja flotante.
+ *   - Iconos: Phosphor (ver src/components/ui/icons.tsx).
+ * Va importada al final de globals.css: sus reglas ganan a las capas anteriores.
+ */
+
+/* ------------------------------------------------------------------ tokens */
+html {
+  --font-display: var(--font-grotesk), "Space Grotesk", var(--font-sans);
+
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, var(--border));
+  /* Amarillo señal de obra: solo marcas pequeñas, nunca texto. */
+  --signal: #f5b800;
+}
+
+html.dark {
+  --bg: #0a0e15;
+  --surface: #111824;
+  --surface-2: #18212f;
+  --surface-sunken: #0d121b;
+  --border: #253042;
+  --hairline: rgb(160 185 230 / 0.1);
+  --input-border: #6f7b90;
+  --text: #e6ecf5;
+  --muted: #95a1b5;
+  --accent: #7c9cff;
+  --on-accent: #08112e;
+  --highlight: #5cc3cc;
+  --card-edge: 0 0 0 0 transparent;
+  --card-shadow: 0 0 0 0 transparent;
+  --card-shadow-hover: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --nav-glass: color-mix(in srgb, #111824 88%, transparent);
+
+  --fam-arena: #7c9cff;
+  --fam-salvia: #7cc4a0;
+  --fam-pizarra: #5cc3cc;
+  --fam-terracota: #ff8f5e;
+  --fam-piedra: #a1abbb;
+}
+
+html:not(.dark) {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --surface-2: #e6ecf4;
+  --surface-sunken: #e9eef5;
+  --border: #d3dbe7;
+  --hairline: rgb(16 32 64 / 0.09);
+  --input-border: #6b7689;
+  --text: #0e1726;
+  --muted: #4f5b6e;
+  --accent: #1f4bd1;
+  --on-accent: #ffffff;
+  --highlight: #0e7490;
+  --card-edge: 0 0 0 0 transparent;
+  --card-shadow: 0 0 0 0 transparent;
+  --card-shadow-hover: 0 10px 24px -14px rgb(16 32 64 / 0.28);
+  --nav-glass: color-mix(in srgb, #ffffff 90%, transparent);
+
+  --fam-arena: #1f4bd1;
+  --fam-salvia: #2f6b4f;
+  --fam-pizarra: #0f6e77;
+  --fam-terracota: #b4440f;
+  --fam-piedra: #556070;
+}
+
+/* ------------------------------------------------------------- typography */
+html :is(.page-title, h1, h2, .section-heading h2, .section-heading h3, .header-title strong) {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+html .page-title {
+  font-weight: 700;
+}
+
+/* Etiquetas como cotas de plano: un trazo corto y texto mono. */
+html .eyebrow {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-numeric);
+  font-size: calc(11.5px * var(--font-scale));
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+  text-transform: none;
+}
+html .eyebrow::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 0;
+  border-top: 1.5px solid currentColor;
+}
+/* En la cabecera la etiqueta va sin trazo: el espacio es justo. */
+html .header-title .eyebrow::before {
+  content: none;
+}
+
+/* ---------------------------------------------------------------- surfaces */
+/* Primer nivel: una hoja con filo de 1 px, sin sombra difusa. */
+html
+  :is(
+    .card,
+    .surface-card,
+    .calculator-tile,
+    .dashboard-panel,
+    .discipline-card,
+    .normative-card,
+    .plan-card,
+    .state-panel,
+    .sync-strip,
+    .takeoff-table-wrap,
+    .related-card,
+    .notice-banner,
+    .payment-mode-banner,
+    .home-start-strip,
+    .matrix-controls,
+    .matrix-plate-scroll,
+    .loading-state,
+    .onboarding-note,
+    .diagram-plate,
+    .diagram-frame,
+    .message,
+    .warning
+  ) {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+html .home-dashboard .status-card {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  html :is(.calculator-tile, .discipline-card, .status-card, .normative-card):hover {
+    border-color: var(--accent-line);
+    box-shadow: var(--card-shadow-hover);
+  }
+}
+html .modal,
+html .search-results {
+  border: 1px solid var(--border);
+}
+
+/* ---------------------------------------------------------------- controls */
+html .btn {
+  font-weight: 600;
+}
+html .btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Buscador: píldora con filo, foco en cobalto. */
+html .search-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: none;
+}
+html .header .search-box {
+  border-color: transparent;
+  background: var(--fill-tonal);
+}
+html .search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Chips: píldoras con filo; el activo es sólido, no un tinte. */
+html :is(.chip, .quick-chip) {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+html :is(.chip.active, .quick-chip[aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html :is(.segmented, .relation-radio-group, .tax-toggle, .billing-toggle) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+/* Dentro de una píldora, cada opción también es píldora (curvas concéntricas). */
+html :is(.segmented, .tax-toggle, .billing-toggle) :is(button, a) {
+  border-radius: var(--radius-pill);
+}
+
+/* Badges: etiqueta técnica en mono. */
+html .badge {
+  font-family: var(--font-numeric);
+  letter-spacing: 0.02em;
+}
+html .badge-por-verificar::before {
+  background: var(--signal);
+}
+
+/* --------------------------------------------------------------- header */
+html .header-project {
+  border-color: var(--accent-line);
+  font-family: var(--font-numeric);
+}
+
+/* --------------------------------------------------------------- sidebar */
+/* Selección limpia: fondo suave e icono en color, sin filo lateral. */
+html .sidebar nav a.active {
+  border-left: 0;
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: none;
+}
+html .sidebar nav a.active svg {
+  color: var(--accent);
+}
+
+/* ----------------------------------------------------------------- home */
+html .home-hero .page-title {
+  font-weight: 700;
+}
+html .global-search-inline .search-box {
+  background: var(--surface);
+}
+/* «Empieza aquí» lleva el cobalto de la marca, con retícula de plano. */
+html .home-start-strip {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 62%),
+    var(--surface);
+}
+html .home-start-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+/* ------------------------------------------------- mobile: docked tab bar */
+@media (max-width: 1023px) {
+  /* La barra va acoplada al borde inferior, de lado a lado, como una regla. */
+  html .bottom-nav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: 0;
+    padding: 0 calc(env(safe-area-inset-right) + 4px) env(safe-area-inset-bottom)
+      calc(env(safe-area-inset-left) + 4px);
+    border: 0;
+    border-top: 1px solid var(--border);
+    /* Acoplada abajo, pero con las curvas de la marca arriba. */
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    background: var(--nav-glass);
+    box-shadow: none;
+  }
+  html .bottom-nav a {
+    position: relative;
+    min-height: 58px;
+    gap: 4px;
+    padding: 8px 0 6px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+  /* Marca de cota sobre el ítem activo. */
+  html .bottom-nav a::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    width: 28px;
+    height: 3px;
+    margin-inline: auto;
+    border-radius: 0 0 2px 2px;
+    background: var(--accent);
+    opacity: 1;
+    transform: scaleX(0);
+    transition: transform 180ms var(--ease-out);
+  }
+  html .bottom-nav a.active {
+    background: transparent;
+    color: var(--accent);
+  }
+  html .bottom-nav a.active::before {
+    transform: scaleX(1);
+  }
+  html .bottom-nav a.active span {
+    font-weight: 700;
+  }
+  html .bottom-nav a:active {
+    transform: none;
+    background: var(--fill-tonal);
+  }
+
+  html .main-shell {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
+  }
+  html .toast-region {
+    bottom: calc(env(safe-area-inset-bottom) + 72px);
+  }
+  /* Con el resumen de la calculadora abierto, los avisos suben por encima de él. */
+  html body:has(.calculator-result-bar) .toast-region {
+    bottom: calc(env(safe-area-inset-bottom) + 134px);
+  }
+  html .calculator-result-bar {
+    bottom: calc(env(safe-area-inset-bottom) + 68px);
+    border-radius: var(--radius-panel);
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  html .bottom-nav a::before {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------- presencia en el avatar */
+/* Punto de estado al estilo de las redes: verde con conexión, gris sin ella. */
+html .account-presence {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+html .presence-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  pointer-events: none;
+}
+html .presence-dot.is-online {
+  background: #22c55e;
+}
+html .presence-dot.is-offline {
+  background: #9aa3b2;
+}
+html.dark .presence-dot.is-offline {
+  background: #6b7385;
+}
+
+/* Chips keep their label centred when a touch-target min-height applies. */
+html .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html .page-intro > .chip {
+  align-self: center;
+}

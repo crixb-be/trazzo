@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/ui/icons";
 
 const suggestions = [
   "¿Cuál es la pendiente máxima de una rampa de 0.60 m?",

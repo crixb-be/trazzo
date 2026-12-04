@@ -3,7 +3,8 @@ import { A090_CODE } from "@/data/norms/a090";
 import { NTS113_CODE } from "@/data/norms/nts113";
 import { MEASURES } from "@/data/medidas";
 import type { RneCard } from "@/data/seed-rne";
-import type { Project, FeeQuote } from "@/lib/offline/db";
+import type { Client, Project, FeeQuote, LocalDocument } from "@/lib/offline/db";
+import { LIBRARY_PATH, RNE_LIBRARY } from "@/lib/normativa/library";
 import { normalize } from "./normalize";
 import { searchCardsScored } from "./search";
 export interface SearchEntry {
@@ -46,13 +47,19 @@ export const TOOL_CATALOG = [
   ],
   ...FIELD_EXTRA_TOOLS.map(({ id, label }) => [id, label] as const),
 ] as const;
+type SearchDocument = Pick<LocalDocument, "id" | "name"> &
+  Partial<Pick<LocalDocument, "scope" | "projectId">>;
+
 export function searchCatalog(
   query: string,
   cards: RneCard[],
   projects: Project[],
   quotes: FeeQuote[],
+  documents: readonly SearchDocument[] = [],
+  clients: readonly Pick<Client, "id" | "name" | "document">[] = [],
 ): SearchEntry[] {
   if (!query.trim()) return [];
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
   const entries: SearchEntry[] = [
     ...cards.map((c) => ({
       id: "f:" + c.slug,
@@ -61,6 +68,41 @@ export function searchCatalog(
       href: "/normativa/" + c.slug,
       terms: [c.article, c.summary, ...c.keywords].join(" "),
     })),
+    ...RNE_LIBRARY.map(({ code, title, issuer, group }) => ({
+      id: "n:" + code,
+      title: code + " · " + title,
+      kind: "Biblioteca",
+      href: LIBRARY_PATH + "&norm=" + encodeURIComponent(code),
+      terms: [issuer, group, code.replace(".", "")].join(" "),
+    })),
+    ...documents.flatMap(({ id, name, scope, projectId }): SearchEntry[] => {
+      if (scope === "project") {
+        const project = projectId && projectsById.get(projectId);
+        if (!project) return [];
+        return [
+          {
+            id: "d:" + id,
+            title: name,
+            kind: "Documento de proyecto · " + project.name,
+            href:
+              "/metrados?project=" +
+              encodeURIComponent(project.id) +
+              "&tab=expediente&documento=" +
+              encodeURIComponent(id),
+            terms: "",
+          },
+        ];
+      }
+      return [
+        {
+          id: "d:" + id,
+          title: name,
+          kind: "Documento local",
+          href: LIBRARY_PATH + "&documento=" + encodeURIComponent(id),
+          terms: "",
+        },
+      ];
+    }),
     ...MEASURES.map((m) => ({
       id: "m:" + m.id,
       title: m.title,
@@ -110,6 +152,16 @@ export function searchCatalog(
       href: "/metrados?project=" + encodeURIComponent(p.id),
       terms: [p.location, p.typology, p.client].join(" "),
     })),
+    ...clients.map((client) => ({
+      id: "cliente:" + client.id,
+      title: client.name,
+      kind: "Cliente",
+      href:
+        "/estudio?cliente=" +
+        encodeURIComponent([client.name, client.document].filter(Boolean).join(" ")) +
+        "#clientes",
+      terms: client.document,
+    })),
     ...quotes.map((q) => ({
       id: "q:" + q.id,
       title: q.code + " · " + q.projectName,
@@ -118,7 +170,8 @@ export function searchCatalog(
       terms: q.clientName + " " + q.location,
     })),
   ];
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const normalizedQuery = normalize(query);
+  const terms = normalizedQuery.split(/\s+/).filter(Boolean);
   const cardScores = new Map(
     searchCardsScored(cards, query).map((r) => ["f:" + r.card.slug, r.score]),
   );
@@ -127,11 +180,16 @@ export function searchCatalog(
       const title = normalize(e.title),
         all = normalize(e.title + " " + e.kind + " " + e.terms);
       const direct = terms.every((t) => all.includes(t));
+      const code = e.id.startsWith("n:") ? normalize(e.id.slice(2)) : "";
+      const exactCode =
+        code && (code === normalizedQuery || code.replace(".", "") === normalizedQuery);
       return {
         e,
-        score: direct
-          ? 100 + (title.includes(normalize(query)) ? 30 : 0)
-          : (cardScores.get(e.id) ?? 0),
+        score: exactCode
+          ? 150
+          : direct
+            ? 100 + (title.includes(normalizedQuery) ? 30 : 0)
+            : (cardScores.get(e.id) ?? 0),
       };
     })
     .filter((r) => r.score > 0)

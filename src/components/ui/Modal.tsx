@@ -36,11 +36,6 @@ export function Modal({
     (panel.querySelector<HTMLElement>("[data-initial-focus]") ?? focusable()[0] ?? panel).focus();
 
     function keydown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        close.current();
-      }
       if (event.key !== "Tab") return;
       const items = focusable();
       const index = items.indexOf(document.activeElement as HTMLElement);
@@ -72,6 +67,12 @@ export function Modal({
         aria-labelledby={id}
         aria-describedby={description ? id + "-description" : undefined}
         onMouseDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          event.preventDefault();
+          event.stopPropagation();
+          close.current();
+        }}
       >
         <h2 id={id}>{title}</h2>
         {description && <p id={id + "-description"}>{description}</p>}

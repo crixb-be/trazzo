@@ -225,6 +225,11 @@ html:not(.dark) {
     flex-direction: column;
   }
 }
+.home-start-actions .sample-project-button {
+  min-inline-size: 0;
+  white-space: normal;
+}
+
 .panel-empty-action {
   display: flex;
   flex-wrap: wrap;

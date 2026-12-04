@@ -8,12 +8,14 @@ import {
   saveDisplay,
   type TextSize,
   type ThemeMode,
+  type UsageProfile,
 } from "./display";
 
 /** La cabecera y la pantalla de cuenta comparten estas preferencias. */
 export function useDisplay() {
   const [theme, setThemeState] = useState<ThemeMode>("dark");
   const [textSize, setTextSizeState] = useState<TextSize>("normal");
+  const [usageProfile, setUsageProfileState] = useState<UsageProfile>("profesional");
 
   useEffect(() => {
     const sync = (event?: Event): void => {
@@ -23,6 +25,7 @@ export function useDisplay() {
           : readDisplay();
       setThemeState(current.theme);
       setTextSizeState(current.textSize);
+      setUsageProfileState(current.usageProfile);
       applyDisplay(current.theme, current.textSize);
     };
     sync();
@@ -37,6 +40,8 @@ export function useDisplay() {
   return {
     theme,
     textSize,
+    usageProfile,
+    setUsageProfile: (next: UsageProfile) => saveDisplay({ usageProfile: next }),
     setTheme: (next: ThemeMode) => saveDisplay({ theme: next }),
     setTextSize: (next: TextSize) => saveDisplay({ textSize: next }),
   };

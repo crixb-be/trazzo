@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "@/components/ui/icons";
 import { useRef, useState } from "react";
 import { toast } from "@/components/ui";
 import type { Project } from "@/lib/offline/db";

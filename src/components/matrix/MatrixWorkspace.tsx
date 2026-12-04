@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Printer, Trash2 } from "lucide-react";
+import { Download, Printer, Trash2 } from "@/components/ui/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RelationPlate } from "@/components/matrix/RelationPlate";
 import { SaveToProject } from "@/components/ui/SaveToProject";

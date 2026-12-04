@@ -1,22 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Search, Star } from "lucide-react";
+import { Lock, Search, Star } from "@/components/ui/icons";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Card, Chip, EmptyState, Input, LoadingState, PaywallModal } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  Chip,
+  EmptyState,
+  Input,
+  LoadingState,
+  PaywallModal,
+  Select,
+} from "@/components/ui";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { DISCIPLINE_FAMILY, familyOf } from "@/lib/ui/families";
 import { formatNormValue } from "@/lib/ui/format";
 import { displayCardTitle } from "@/lib/normativa/card-title";
 import { toggleFavorite, useLibraryActivity } from "@/lib/offline/library";
-import {
-  codesForSector,
-  matchesSector,
-  sectorOfCode,
-  SECTORS,
-  type SectorId,
-} from "@/lib/normativa/sectors";
+import { getLibraryNorm, RNE_LIBRARY } from "@/lib/normativa/library";
+import { matchesSector, sectorOfCode, SECTORS, type SectorId } from "@/lib/normativa/sectors";
 import { SectorFilters } from "./SectorFilters";
 import { useCards } from "@/lib/offline/hooks";
 import { ensureSeeded } from "@/lib/offline/db";
@@ -39,9 +43,16 @@ export function NormativaCatalog() {
     (requestedNorm ? sectorOfCode(requestedNorm) : undefined) ??
     "todos";
   const normCode =
-    sector !== "todos" && requestedNorm && codesForSector(sector).includes(requestedNorm)
+    requestedNorm && getLibraryNorm(requestedNorm) && matchesSector(sector, requestedNorm)
       ? requestedNorm
       : "Todos";
+  const normOptions = [
+    { value: "Todos", label: "Todas las normas" },
+    ...RNE_LIBRARY.filter(({ code }) => matchesSector(sector, code)).map(({ code }) => ({
+      value: code,
+      label: code,
+    })),
+  ];
   const access = parseAccessFilter(searchParams);
   const { plan } = useCurrentPlan();
   const [paywall, setPaywall] = useState(false);
@@ -87,7 +98,11 @@ export function NormativaCatalog() {
   }, [cards, category, sector, normCode, access, query, activity]);
 
   const hasFilters = Boolean(
-    query || category !== "Todas" || sector !== "todos" || access !== "todas",
+    query ||
+    category !== "Todas" ||
+    sector !== "todos" ||
+    normCode !== "Todos" ||
+    access !== "todas",
   );
   const hasProAccess = canUseProCards(plan);
 
@@ -102,7 +117,7 @@ export function NormativaCatalog() {
   return (
     <div className="catalog-page">
       <header className="page-intro">
-        <div className="eyebrow">Biblioteca / RNE</div>
+        <div className="eyebrow">Fichas normativas</div>
         <div className="page-heading-row">
           <div>
             <h1 className="page-title">Normativa para decidir</h1>
@@ -114,7 +129,7 @@ export function NormativaCatalog() {
         </div>
       </header>
 
-      <div className="catalog-toolbar">
+      <div className="catalog-toolbar normativa-catalog-toolbar">
         <div className="search-box catalog-search">
           <Search size={17} aria-hidden="true" />
           <Input
@@ -127,6 +142,14 @@ export function NormativaCatalog() {
             aria-label="Buscar fichas normativas"
           />
         </div>
+        <Select
+          aria-label="Filtrar fichas por norma"
+          options={normOptions}
+          value={normCode}
+          onChange={(event) =>
+            syncUrl({ q: query, cat: category, sector, norm: event.target.value, access })
+          }
+        />
       </div>
 
       <SectorFilters
@@ -194,7 +217,7 @@ export function NormativaCatalog() {
                     }
                     onClick={() => void toggleFavorite(card.slug)}
                   >
-                    <Star size={16} aria-hidden="true" />
+                    <Star size={16} weight={favorite ? "fill" : "regular"} aria-hidden="true" />
                   </button>
                 </div>
                 <div className="norm-card-body">

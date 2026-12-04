@@ -1,6 +1,6 @@
 "use client";
 
-import { WifiOff } from "lucide-react";
+import { WifiOff } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { ONBOARDING_KEY, OPEN_ONBOARDING_EVENT } from "@/lib/onboarding/onboarding";
 import { InstallGuide } from "./InstallGuide";

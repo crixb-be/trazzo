@@ -1,7 +1,10 @@
 "use client";
 
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import type { SetStateAction } from "react";
+import { ClientPicker } from "@/components/ui/ClientPicker";
+
+import { Plus, Trash2 } from "@/components/ui/icons";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Card, Input, NumberField, Select } from "@/components/ui";
 import {
   DEFAULT_CONDITIONS,
@@ -23,12 +26,13 @@ import type { FeeLineKey } from "@/lib/calculators/fees";
 import type { FeeQuoteDraft } from "@/lib/offline/fee-quotes";
 import { LineAmountEditor } from "./LineAmountEditor";
 
-import { QuoteStep, QuoteStepsNav, QUOTE_STEPS } from "./steps/QuoteStep";
+import { QuoteStep } from "./steps/QuoteStep";
 
 interface QuoteFormProps {
+  quoteId: string | null;
   draft: FeeQuoteDraft;
   result: FeeQuoteResult;
-  onChange: (draft: FeeQuoteDraft) => void;
+  onChange: (draft: SetStateAction<FeeQuoteDraft>) => void;
   onTouchDeliverables: () => void;
   onTouchSchedule: () => void;
   onResetRates: () => void;
@@ -52,6 +56,7 @@ function updateRates(rates: FeeRates, patch: Partial<FeeRates>): FeeRates {
 }
 
 export function QuoteForm({
+  quoteId,
   draft,
   result,
   onChange,
@@ -61,8 +66,31 @@ export function QuoteForm({
   hasCustomRates,
   signerDefaults,
 }: QuoteFormProps) {
-  const [step, setStep] = useState(0);
-  const [showRates, setShowRates] = useState(false);
+  const [step, setStep] = useState<number | null>(0);
+  const accordion = useRef<HTMLDivElement>(null);
+  const focusNext = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    accordion.current
+      ?.querySelector<HTMLButtonElement>('.quote-step-trigger[aria-expanded="true"]')
+      ?.focus();
+  }, [step]);
+
+  function stepProps(index: number, summary: string, complete: boolean) {
+    return {
+      index,
+      summary,
+      complete,
+      active: step === index,
+      onToggle: () => setStep((current) => (current === index ? null : index)),
+      onContinue: () => {
+        focusNext.current = true;
+        setStep(index + 1);
+      },
+    };
+  }
   const input = draft.input;
   const scope = input.scope;
   const lineFor = (key: FeeLineKey) => result.lines.find((line) => line.key === key);
@@ -107,13 +135,31 @@ export function QuoteForm({
     });
   const paymentValues = paymentAmounts(result.total, draft.payment.installments);
   const paymentValidation = validatePaymentPlan(draft.payment.installments);
+  const projectName = draft.projectName.trim();
+  const projectSummary = projectName
+    ? `${projectName} · ${input.areaM2} m² · ${input.floors} ${input.floors === 1 ? "piso" : "pisos"}`
+    : "Nombre pendiente";
+  const scopeSummary = result.lines.map((line) => line.label).join(" · ");
+  const validRates = Object.values(input.rates).every((rate) => {
+    const values = typeof rate === "number" ? [rate] : Object.values(rate);
+    return values.every(
+      (value) => typeof value === "number" && Number.isFinite(value) && value >= 0,
+    );
+  });
+  const deliverables = draft.deliverables.filter((item) => item.trim()).length;
+  const milestones = draft.schedule.length;
+  const conditions = draft.conditions.filter((item) => item.trim()).length;
 
   return (
-    <div className="quote-form">
-      <QuoteStepsNav step={step} onSelect={setStep} total={formatPen(result.total)} />
-      <QuoteStep active={step === 0} label={QUOTE_STEPS[0]}>
-        <Card>
-          <div className="eyebrow">01 / Datos del proyecto</div>
+    <div className="quote-form" ref={accordion}>
+      <QuoteStep
+        {...stepProps(
+          0,
+          projectSummary,
+          Boolean(projectName) && input.areaM2 > 0 && input.floors >= 1 && input.weeks >= 1,
+        )}
+      >
+        <Card as="div">
           <div className="form-grid two-columns">
             <Select
               label="Tipo de documento"
@@ -137,14 +183,33 @@ export function QuoteForm({
                 placeholder="Casa Miraflores"
               />
             </div>
-            <div className="field">
-              <label>Cliente</label>
-              <Input
-                value={draft.clientName}
-                onChange={(event) => onChange({ ...draft, clientName: event.target.value })}
-                placeholder="Nombre del cliente"
-              />
-            </div>
+            <ClientPicker
+              key={quoteId}
+              id="quote-client-name"
+              value={draft.clientName}
+              clientId={draft.clientId}
+              saveDocument={draft.clientDocument}
+              onChange={(name) =>
+                onChange({
+                  ...draft,
+                  clientName: name,
+                  clientId: undefined,
+                  clientDocument: draft.clientId ? "" : draft.clientDocument,
+                })
+              }
+              onSelect={(client) =>
+                onChange((current) =>
+                  current.clientName === draft.clientName
+                    ? {
+                        ...current,
+                        clientId: client.id,
+                        clientName: client.name,
+                        clientDocument: client.document,
+                      }
+                    : current,
+                )
+              }
+            />
             <div className="field">
               <label htmlFor="quote-client-document">DNI / RUC del cliente (opcional)</label>
               <Input
@@ -212,9 +277,14 @@ export function QuoteForm({
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 1} label={QUOTE_STEPS[1]}>
-        <Card>
-          <div className="eyebrow">02 / Alcance y especialidades</div>
+      <QuoteStep
+        {...stepProps(
+          1,
+          scopeSummary || "Sin servicios",
+          result.lines.length > 0 && result.warnings.length === 0,
+        )}
+      >
+        <Card as="div">
           <div className="scope-list">
             <div className="scope-option">
               <label>
@@ -553,223 +623,211 @@ export function QuoteForm({
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 2} label={QUOTE_STEPS[2]}>
-        <Card className="rates-card">
-          <button
-            className="collapse-trigger"
-            type="button"
-            onClick={() => setShowRates(!showRates)}
-          >
-            <span>
-              <span className="eyebrow">03 / Tarifas referenciales</span>
-              <small>
-                {hasCustomRates
-                  ? "Tarifas personalizadas guardadas en este dispositivo."
-                  : "Tarifas referenciales del mercado peruano; ajústalas a tu práctica."}
-              </small>
-            </span>
-            <ChevronDown size={18} className={showRates ? "rotated" : ""} />
-          </button>
-          {showRates && (
-            <div className="rates-panel">
-              <div className="form-grid two-columns">
-                <NumberField
-                  label="Diseño por m²"
-                  value={input.rates.designPerM2[input.typology]}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        designPerM2: {
-                          ...input.rates.designPerM2,
-                          [input.typology]: value ?? 0,
-                        },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Factor por piso extra"
-                  value={input.rates.floorFactorPerExtraFloor}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        floorFactorPerExtraFloor: value ?? 0,
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Factor máximo"
-                  value={input.rates.maxFloorFactor}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { maxFloorFactor: value ?? 0 }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Estructuras por m²"
-                  value={input.rates.specialtyPerM2.estructuras}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        specialtyPerM2: {
-                          ...input.rates.specialtyPerM2,
-                          estructuras: value ?? 0,
-                        },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Sanitarias por m²"
-                  value={input.rates.specialtyPerM2.sanitarias}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        specialtyPerM2: {
-                          ...input.rates.specialtyPerM2,
-                          sanitarias: value ?? 0,
-                        },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Eléctricas por m²"
-                  value={input.rates.specialtyPerM2.electricas}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        specialtyPerM2: {
-                          ...input.rates.specialtyPerM2,
-                          electricas: value ?? 0,
-                        },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Render unitario"
-                  value={input.rates.renderUnit}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { renderUnit: value ?? 0 }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Recorrido virtual"
-                  value={input.rates.virtualTour}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { virtualTour: value ?? 0 }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Licencia A"
-                  value={input.rates.licenseByModality.A}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        licenseByModality: { ...input.rates.licenseByModality, A: value ?? 0 },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Licencia B"
-                  value={input.rates.licenseByModality.B}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        licenseByModality: { ...input.rates.licenseByModality, B: value ?? 0 },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Licencia C"
-                  value={input.rates.licenseByModality.C}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        licenseByModality: { ...input.rates.licenseByModality, C: value ?? 0 },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Licencia D"
-                  value={input.rates.licenseByModality.D}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        licenseByModality: { ...input.rates.licenseByModality, D: value ?? 0 },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Visita de supervisión"
-                  value={input.rates.supervisionVisit}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { supervisionVisit: value ?? 0 }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Supervisión (%)"
-                  value={input.rates.supervisionPct * 100}
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { supervisionPct: (value ?? 0) / 100 }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Costo obra por m²"
-                  value={input.rates.constructionCostPerM2[input.typology]}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, {
-                        constructionCostPerM2: {
-                          ...input.rates.constructionCostPerM2,
-                          [input.typology]: value ?? 0,
-                        },
-                      }),
-                    })
-                  }
-                />
-                <NumberField
-                  label="Ejecución (%)"
-                  value={input.rates.executionPct * 100}
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  onValueChange={(value) =>
-                    changeInput({
-                      rates: updateRates(input.rates, { executionPct: (value ?? 0) / 100 }),
-                    })
-                  }
-                />
-              </div>
-              <button className="btn btn-ghost" type="button" onClick={onResetRates}>
-                Restablecer tarifas
-              </button>
+      <QuoteStep {...stepProps(2, hasCustomRates ? "Personalizadas" : "Referenciales", validRates)}>
+        <Card as="div">
+          <div className="rates-panel">
+            <div className="form-grid two-columns">
+              <NumberField
+                label="Diseño por m²"
+                value={input.rates.designPerM2[input.typology]}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      designPerM2: {
+                        ...input.rates.designPerM2,
+                        [input.typology]: value ?? 0,
+                      },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Factor por piso extra"
+                value={input.rates.floorFactorPerExtraFloor}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      floorFactorPerExtraFloor: value ?? 0,
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Factor máximo"
+                value={input.rates.maxFloorFactor}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { maxFloorFactor: value ?? 0 }),
+                  })
+                }
+              />
+              <NumberField
+                label="Estructuras por m²"
+                value={input.rates.specialtyPerM2.estructuras}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      specialtyPerM2: {
+                        ...input.rates.specialtyPerM2,
+                        estructuras: value ?? 0,
+                      },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Sanitarias por m²"
+                value={input.rates.specialtyPerM2.sanitarias}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      specialtyPerM2: {
+                        ...input.rates.specialtyPerM2,
+                        sanitarias: value ?? 0,
+                      },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Eléctricas por m²"
+                value={input.rates.specialtyPerM2.electricas}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      specialtyPerM2: {
+                        ...input.rates.specialtyPerM2,
+                        electricas: value ?? 0,
+                      },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Render unitario"
+                value={input.rates.renderUnit}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { renderUnit: value ?? 0 }),
+                  })
+                }
+              />
+              <NumberField
+                label="Recorrido virtual"
+                value={input.rates.virtualTour}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { virtualTour: value ?? 0 }),
+                  })
+                }
+              />
+              <NumberField
+                label="Licencia A"
+                value={input.rates.licenseByModality.A}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      licenseByModality: { ...input.rates.licenseByModality, A: value ?? 0 },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Licencia B"
+                value={input.rates.licenseByModality.B}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      licenseByModality: { ...input.rates.licenseByModality, B: value ?? 0 },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Licencia C"
+                value={input.rates.licenseByModality.C}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      licenseByModality: { ...input.rates.licenseByModality, C: value ?? 0 },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Licencia D"
+                value={input.rates.licenseByModality.D}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      licenseByModality: { ...input.rates.licenseByModality, D: value ?? 0 },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Visita de supervisión"
+                value={input.rates.supervisionVisit}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { supervisionVisit: value ?? 0 }),
+                  })
+                }
+              />
+              <NumberField
+                label="Supervisión (%)"
+                value={input.rates.supervisionPct * 100}
+                min={0}
+                max={100}
+                step={0.1}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { supervisionPct: (value ?? 0) / 100 }),
+                  })
+                }
+              />
+              <NumberField
+                label="Costo obra por m²"
+                value={input.rates.constructionCostPerM2[input.typology]}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, {
+                      constructionCostPerM2: {
+                        ...input.rates.constructionCostPerM2,
+                        [input.typology]: value ?? 0,
+                      },
+                    }),
+                  })
+                }
+              />
+              <NumberField
+                label="Ejecución (%)"
+                value={input.rates.executionPct * 100}
+                min={0}
+                max={100}
+                step={0.1}
+                onValueChange={(value) =>
+                  changeInput({
+                    rates: updateRates(input.rates, { executionPct: (value ?? 0) / 100 }),
+                  })
+                }
+              />
             </div>
-          )}
+            <button className="btn btn-ghost" type="button" onClick={onResetRates}>
+              Restablecer tarifas
+            </button>
+          </div>
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 3} label={QUOTE_STEPS[3]}>
-        <Card>
-          <div className="eyebrow">04 / Entregables</div>
+      <QuoteStep
+        {...stepProps(
+          3,
+          `${deliverables} ${deliverables === 1 ? "entregable" : "entregables"}`,
+          deliverables > 0 && deliverables === draft.deliverables.length,
+        )}
+      >
+        <Card as="div">
           <div className="editable-list">
             {draft.deliverables.map((item, index) => (
               <div className="editable-row" key={index}>
@@ -821,9 +879,14 @@ export function QuoteForm({
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 4} label={QUOTE_STEPS[4]}>
-        <Card>
-          <div className="eyebrow">05 / Forma de pago</div>
+      <QuoteStep
+        {...stepProps(
+          4,
+          `${draft.payment.installments.map((item) => item.pct + "%").join(" / ") || "Sin cuotas"}`,
+          paymentValidation.ok,
+        )}
+      >
+        <Card as="div">
           <Select
             label="Preset"
             value={draft.payment.presetId}
@@ -893,12 +956,22 @@ export function QuoteForm({
               <Plus size={15} /> Agregar cuota
             </button>
           )}
+          {!paymentValidation.ok && <p className="payment-danger">{paymentValidation.message}</p>}
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 5} label={QUOTE_STEPS[5]}>
-        <Card>
-          <div className="eyebrow">06 / Cronograma</div>
+      <QuoteStep
+        {...stepProps(
+          5,
+          `${milestones} ${milestones === 1 ? "hito" : "hitos"} · ${input.weeks} ${input.weeks === 1 ? "semana" : "semanas"}`,
+          milestones > 0 &&
+            draft.schedule.every(
+              (item) =>
+                Boolean(item.label.trim()) && item.fromWeek >= 1 && item.toWeek >= item.fromWeek,
+            ),
+        )}
+      >
+        <Card as="div">
           <div className="schedule-rows">
             {draft.schedule.map((milestone, index) => (
               <div className="schedule-row" key={index}>
@@ -990,9 +1063,14 @@ export function QuoteForm({
         </Card>
       </QuoteStep>
 
-      <QuoteStep active={step === 6} label={QUOTE_STEPS[6]}>
-        <Card>
-          <div className="eyebrow">07 / Condiciones específicas</div>
+      <QuoteStep
+        {...stepProps(
+          6,
+          `${conditions} ${conditions === 1 ? "condición" : "condiciones"}`,
+          conditions > 0 && conditions === draft.conditions.length,
+        )}
+      >
+        <Card as="div">
           <div className="editable-list">
             {draft.conditions.map((item, index) => (
               <div className="editable-row" key={index}>

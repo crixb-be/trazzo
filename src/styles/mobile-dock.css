@@ -294,7 +294,7 @@ html .search-box:focus-within {
   .header-actions {
     min-width: 0;
   }
-  .header-actions > :is(.icon-btn, .account-avatar, .status) {
+  .header-actions > :is(.icon-btn, .account-avatar, .account-presence) {
     flex: none;
   }
   /* Mobile: the pill drops to a compact second row so the page title keeps its place. */

@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import { Button, NumberField } from "@/components/ui";
-import { MATERIALS } from "@/data/seed-rne";
-import {
-  DEFAULT_SLAB_THICKNESS_CM,
-  rectangularRoomParts,
-  roomPartTakeoffs,
-} from "@/lib/calculators/room";
+import { saveRecipeTakeoffs } from "@/lib/offline/budgets";
+import { DEFAULT_SLAB_THICKNESS_CM, rectangularRoomParts } from "@/lib/calculators/room";
 import { db } from "@/lib/offline/db";
 import { saveTakeoff } from "@/lib/offline/repositories";
 import { SlabThicknessField } from "./SlabThicknessField";
@@ -37,13 +33,8 @@ export function QuickRoomGenerator({ projectId }: { projectId: string }) {
     setBusy(true);
     setNotice("");
     try {
-      const drafts = parts.flatMap((part) => roomPartTakeoffs(part, MATERIALS));
-      await local.transaction("rw", [local.projects, local.takeoffs, local.outbox], async () => {
-        if (!(await local.projects.get(projectId)))
-          throw new Error("El proyecto ya no está disponible.");
-        for (const draft of drafts) await saveTakeoff({ ...draft, projectId });
-      });
-      setNotice(`Se agregaron 4 partidas con ${drafts.length} líneas de materiales.`);
+      const count = await saveRecipeTakeoffs(projectId, parts);
+      setNotice(`Se agregaron 4 partidas con ${count} líneas de materiales.`);
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "No se pudo agregar el ambiente.");
     } finally {
@@ -73,7 +64,7 @@ export function QuickRoomGenerator({ projectId }: { projectId: string }) {
           {parts.map((part) => (
             <div key={part.id}>
               <dt>{part.name}</dt>
-              <dd>{part.area.toLocaleString("es-PE", { maximumFractionDigits: 3 })} m²</dd>
+              <dd>{part.metrado.toLocaleString("es-PE", { maximumFractionDigits: 3 })} m²</dd>
             </div>
           ))}
         </dl>

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import { createLocalUuid, type Meta, type Outbox, TrazzoDB } from "./db";
+import { createLocalUuid, SAMPLE_PROJECT_KEY, type Meta, type Outbox, TrazzoDB } from "./db";
 import { DEFAULT_STUDIO_PROFILE } from "./profile";
 import { PROFILE_DIRTY } from "./profile-sync";
 import { DELETION_PREFIX, SYNC_OWNER } from "./sync-keys";
@@ -15,7 +15,7 @@ const MOVING = "workspace:moving";
 const MOVE_DETAILS = "workspace:move-details";
 const GUEST_CHOICE = "workspace:guest-choice";
 const PROFILE_KEYS = ["professional:fullName", "professional:capNumber", PROFILE_DIRTY];
-const USER_META = ["assistant-history", "fees:customRates", ...PROFILE_KEYS];
+const USER_META = ["assistant-history", "fees:customRates", SAMPLE_PROJECT_KEY, ...PROFILE_KEYS];
 const SYNCABLE = [
   "projects",
   "takeoffs",
@@ -23,8 +23,17 @@ const SYNCABLE = [
   "project_notes",
   "project_photos",
   "site_logs",
+  "budgets",
+  "checklists",
+  "clients",
 ] as const;
-const USER_TABLES = [...SYNCABLE, "project_links", "library_activity", "studio_profile"] as const;
+const USER_TABLES = [
+  ...SYNCABLE,
+  "project_links",
+  "library_activity",
+  "studio_profile",
+  "documents",
+] as const;
 
 type MoveOptions = { ownerId: string; enqueueForSync: boolean };
 type MoveDetails = { token: string; enqueueForSync: boolean };
@@ -278,7 +287,9 @@ export async function moveWorkspaceData(
 export interface GuestData {
   projects: number;
   quotes: number;
+  clients?: number;
   visits: number;
+  documents: number;
   hasData: boolean;
 }
 
@@ -290,11 +301,19 @@ const countLabel = (count: number, one: string, many: string) =>
  * history or the studio profile alone are described generically, never as
  * "0 proyectos, 0 cotizaciones y 0 visitas".
  */
-export function describeGuestData({ projects, quotes, visits }: GuestData): string {
+export function describeGuestData({
+  projects,
+  quotes,
+  clients = 0,
+  visits,
+  documents,
+}: GuestData): string {
   const parts = [
     projects && countLabel(projects, "proyecto", "proyectos"),
     quotes && countLabel(quotes, "cotización", "cotizaciones"),
+    clients && countLabel(clients, "cliente", "clientes"),
     visits && countLabel(visits, "visita de obra", "visitas de obra"),
+    documents && countLabel(documents, "documento", "documentos"),
   ].filter((part): part is string => Boolean(part));
   if (!parts.length) {
     return "Hay datos guardados sin cuenta en este dispositivo (fichas recientes, historial del asistente o perfil del estudio).";
@@ -305,18 +324,35 @@ export function describeGuestData({ projects, quotes, visits }: GuestData): stri
 }
 
 async function readGuestData(guest: TrazzoDB): Promise<GuestData> {
-  const [projects, takeoffs, quotes, notes, photos, visits, links, library, profile] =
-    await Promise.all(USER_TABLES.map((name) => guest.table(name).count()));
+  const [
+    projects,
+    takeoffs,
+    quotes,
+    notes,
+    photos,
+    visits,
+    budgets,
+    checklists,
+    clients,
+    links,
+    library,
+    profile,
+    documents,
+  ] = await Promise.all(USER_TABLES.map((name) => guest.table(name).count()));
   const hasData = Boolean(
     projects ||
     quotes ||
+    clients ||
     visits ||
     takeoffs ||
     notes ||
     photos ||
+    budgets ||
+    checklists ||
     links ||
     library ||
     profile ||
+    documents ||
     (await guest.outbox.count()) ||
     (await guest.meta.filter(userMeta).count()),
   );
@@ -326,7 +362,14 @@ async function readGuestData(guest: TrazzoDB): Promise<GuestData> {
   } catch {
     // Discovery is best effort. A move still requires storage to be readable.
   }
-  return { projects, quotes, visits, hasData: hasData || hasStoredData };
+  return {
+    projects,
+    quotes,
+    ...(clients > 0 && { clients }),
+    visits,
+    documents,
+    hasData: hasData || hasStoredData,
+  };
 }
 
 async function moveGuest(guest: TrazzoDB, ownerId: string, enqueueForSync: boolean) {

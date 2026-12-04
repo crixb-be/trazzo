@@ -14,7 +14,7 @@ export function buildCapacitorConfig(serverUrl: string | undefined): CapacitorCo
     appId: "pe.trazzo.app",
     appName: "TRAZZO",
     webDir: NATIVE_WEB_DIR,
-    backgroundColor: "#121316",
+    backgroundColor: "#0a0e15",
     // Android 15 draws apps edge to edge (targetSdk 35): without this margin the
     // status bar sits on top of TRAZZO's header and cuts the page titles.
     android: { adjustMarginsForEdgeToEdge: "auto" },

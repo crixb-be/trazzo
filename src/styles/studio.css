@@ -71,54 +71,6 @@
   }
 }
 
-.studio-checklist-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.studio-checklist progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--accent);
-}
-
-.studio-checklist-group {
-  min-width: 0;
-  margin: 0;
-  padding: 8px 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-}
-
-.studio-checklist-group legend {
-  padding-inline-end: 8px;
-  font-weight: 650;
-}
-
-.studio-checklist-item {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 40px;
-  padding: 8px 0;
-  cursor: pointer;
-}
-
-.studio-checklist-item input {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  accent-color: var(--accent);
-}
-
-/* Casillas nativas en tono oscuro: sin cuadros blancos sobre la tarjeta. */
-html.dark .studio-checklist-item input {
-  color-scheme: dark;
-}
-
 .studio-details {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -133,6 +85,71 @@ html.dark .studio-checklist-item input {
 .studio-details dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.studio-clients {
+  grid-column: 1 / -1;
+  scroll-margin-top: 6rem;
+}
+
+.studio-clients-header,
+.client-agenda-search,
+.client-agenda-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.studio-clients-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.client-agenda-search .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.client-agenda-search svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.client-agenda-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.client-agenda-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.client-agenda-info {
+  display: grid;
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.client-dialog-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.client-dialog-form textarea {
+  resize: vertical;
+  width: 100%;
 }
 
 @media (max-width: 680px) {

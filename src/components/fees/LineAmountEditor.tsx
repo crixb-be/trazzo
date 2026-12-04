@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { RotateCcw } from "@/components/ui/icons";
 import { NumberField } from "@/components/ui";
 import { formatPen, lineAdjustmentPct, type FeeLine } from "@/lib/calculators/fees";
 

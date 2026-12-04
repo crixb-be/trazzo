@@ -4,14 +4,15 @@ import sharp from "sharp";
 /**
  * Shared brand constants for the icon and preview generators.
  *
- * assets/logo.png is the official mark: the gold T on a transparent background.
+ * assets/logo.png is the official mark: the white T on a transparent background.
  * Everything that needs a solid tile (app icons, maskable icons, link previews)
- * places it on BRAND_GROUND, the app's dark background, so no platform ever fills
+ * places it on BRAND_GROUND, the cobalt of the brand, so no platform ever fills
  * the transparency with its own black or white square.
  */
 export const LOGO = path.join(process.cwd(), "assets", "logo.png");
-export const BRAND_GROUND = "#0f1115";
-export const BRAND_GOLD = "#d4a359";
+export const BRAND_GROUND = "#1f4bd1";
+/** Blueprint lines and glow on the cobalt ground. */
+export const BRAND_LINE = "#ffffff";
 
 /** The T alone: the logo trimmed to its artwork, without the transparent margin. */
 let artwork;

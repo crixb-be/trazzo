@@ -2,10 +2,13 @@ import { createClient, createSyncClient } from "@/lib/supabase/client";
 import { canUseProCards } from "@/lib/plans/plans";
 import { loadPlanSnapshot } from "@/lib/plans/plan-store";
 import {
+  type Client as SavedClient,
   type FeeQuote,
   type Outbox,
   type OutboxTable,
   type Project,
+  type ProjectBudget,
+  type ProjectChecklist,
   type ProjectNote,
   type ProjectPhoto,
   type Takeoff,
@@ -13,11 +16,15 @@ import {
   type TrazzoDB,
 } from "./db";
 import {
+  clientToRow,
+  rowToClient,
   describeSyncResult,
   planPull,
   projectToRow,
   quoteToRow,
   recordToRow,
+  rowToBudget,
+  rowToChecklist,
   rowToNote,
   rowToPhoto,
   rowToProject,
@@ -105,9 +112,16 @@ function payloadId(item: Outbox): string {
 
 function remoteTable(table: OutboxTable): string {
   if (table === "takeoffs") return "project_takeoffs";
-  if (table === "project_notes" || table === "project_photos") return "project_records";
+  if (table in projectRecordKinds) return "project_records";
   return table;
 }
+
+const projectRecordKinds = {
+  project_notes: "note",
+  project_photos: "photo",
+  budgets: "budget",
+  checklists: "checklist",
+} as const;
 
 const legacyProjectColumns = new WeakSet<TrazzoDB>();
 
@@ -159,14 +173,16 @@ async function writeRemote(
       ? projectToRow(item.payload as Project, userId)
       : item.table === "takeoffs"
         ? takeoffToRow(item.payload as Takeoff)
-        : item.table === "fee_quotes"
-          ? quoteToRow(item.payload as FeeQuote, userId)
-          : item.table === "site_logs"
-            ? siteLogToRow(item.payload as SiteLog, userId)
-            : recordToRow(
-                item.payload as ProjectNote | ProjectPhoto,
-                item.table === "project_notes" ? "note" : "photo",
-              );
+        : item.table === "clients"
+          ? clientToRow(item.payload as SavedClient, userId)
+          : item.table === "fee_quotes"
+            ? quoteToRow(item.payload as FeeQuote, userId)
+            : item.table === "site_logs"
+              ? siteLogToRow(item.payload as SiteLog, userId)
+              : recordToRow(
+                  item.payload as ProjectNote | ProjectPhoto | ProjectBudget | ProjectChecklist,
+                  projectRecordKinds[item.table],
+                );
   const payload: Record<string, unknown> = { ...row, deleted_at: null };
   if (item.table === "projects") {
     const legacyPayload = { ...payload };
@@ -276,7 +292,9 @@ async function fetchRows(
 async function fetchVersionedRecords(
   client: Client,
   table: "project_records" | "site_logs",
-  localRecords: PromiseLike<Array<ProjectNote | ProjectPhoto | SiteLog>>,
+  localRecords: PromiseLike<
+    Array<ProjectNote | ProjectPhoto | ProjectBudget | ProjectChecklist | SiteLog>
+  >,
 ): Promise<Row[]> {
   const columns =
     table === "project_records"
@@ -306,16 +324,25 @@ async function fetchVersionedRecords(
 }
 
 async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
-  const [projects, takeoffs, quotes, records, siteLogs] = await Promise.all([
+  const [projects, takeoffs, quotes, clients, records, siteLogs] = await Promise.all([
     fetchRows(client, "projects", 100),
     fetchRows(client, "project_takeoffs", 100),
     fetchRows(client, "fee_quotes", 50),
+    fetchRows(client, "clients", 100),
     fetchVersionedRecords(
       client,
       "project_records",
-      Promise.all([local.project_notes.toArray(), local.project_photos.toArray()]).then(
-        ([notes, photos]) => [...notes, ...photos],
-      ),
+      Promise.all([
+        local.project_notes.toArray(),
+        local.project_photos.toArray(),
+        local.budgets.toArray(),
+        local.checklists.toArray(),
+      ]).then(([notes, photos, budgets, checklists]) => [
+        ...notes,
+        ...photos,
+        ...budgets,
+        ...checklists,
+      ]),
     ),
     fetchVersionedRecords(client, "site_logs", local.site_logs.toArray()),
   ]);
@@ -324,6 +351,7 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
   const takeoffVersions = takeoffs
     .filter((row) => activeProjectIds.has(row.project_id as string))
     .map((row) => versionFromRow(row, rowToTakeoff));
+  const clientVersions = clients.map((row) => versionFromRow(row, rowToClient));
   const quoteVersions = quotes.map((row) => versionFromRow(row, rowToQuote));
   const activeRecords = records.filter((row) => activeProjectIds.has(row.project_id as string));
   const noteVersions = activeRecords
@@ -333,6 +361,19 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
     .filter((row) => row.kind === "photo")
     .map((row) => versionFromRow(row, rowToPhoto));
 
+  const budgetVersions = records
+    .filter(
+      (row) =>
+        row.kind === "budget" && (row.deleted_at || activeProjectIds.has(row.project_id as string)),
+    )
+    .map((row) => versionFromRow(row, rowToBudget));
+  const checklistVersions = records
+    .filter(
+      (row) =>
+        row.kind === "checklist" &&
+        (row.deleted_at || activeProjectIds.has(row.project_id as string)),
+    )
+    .map((row) => versionFromRow(row, rowToChecklist));
   const siteLogVersions = siteLogs.map((row) => versionFromRow(row, rowToSiteLog));
 
   // Read the queue and the current device versions inside the same transaction
@@ -344,8 +385,12 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
       local.projects,
       local.takeoffs,
       local.fee_quotes,
+      local.clients,
       local.project_notes,
       local.project_photos,
+      local.budgets,
+      local.checklists,
+      local.documents,
       local.site_logs,
       local.meta,
     ],
@@ -358,14 +403,23 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
         pending.get(item.table)!.add(id);
       }
 
-      const [deviceProjects, deviceTakeoffs, deviceNotes, devicePhotos, deviceQuotes] =
-        await Promise.all([
-          local.projects.toArray(),
-          local.takeoffs.toArray(),
-          local.project_notes.toArray(),
-          local.project_photos.toArray(),
-          local.fee_quotes.toArray(),
-        ]);
+      const [
+        deviceProjects,
+        deviceTakeoffs,
+        deviceNotes,
+        devicePhotos,
+        deviceQuotes,
+        deviceBudgets,
+        deviceChecklists,
+      ] = await Promise.all([
+        local.projects.toArray(),
+        local.takeoffs.toArray(),
+        local.project_notes.toArray(),
+        local.project_photos.toArray(),
+        local.fee_quotes.toArray(),
+        local.budgets.toArray(),
+        local.checklists.toArray(),
+      ]);
       const previousProjects = new Map(deviceProjects.map((project) => [project.id, project]));
       const projectVersions = projects.map((row) =>
         versionFromRow(row, (data) => {
@@ -375,13 +429,23 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
           return {
             ...project,
             client: "client" in data ? project.client : previous.client,
+            clientId:
+              !("client" in data) || project.client === previous.client
+                ? previous.clientId
+                : undefined,
             builtArea: "built_area" in data ? project.builtArea : previous.builtArea,
           };
         }),
       );
       const pendingProjects = pending.get("projects") ?? new Set<string>();
       const latestChild = new Map<string, number>();
-      for (const row of [...deviceTakeoffs, ...deviceNotes, ...devicePhotos]) {
+      for (const row of [
+        ...deviceTakeoffs,
+        ...deviceNotes,
+        ...devicePhotos,
+        ...deviceBudgets,
+        ...deviceChecklists,
+      ]) {
         latestChild.set(
           row.projectId,
           Math.max(latestChild.get(row.projectId) ?? 0, recordTime(row)),
@@ -417,6 +481,13 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
       );
       await local.projects.bulkPut(projectPlan.put);
       await local.projects.bulkDelete(projectPlan.remove);
+      if (projectPlan.remove.length) {
+        await local.documents
+          .where("projectId")
+          .anyOf(projectPlan.remove)
+          .and((row) => row.scope === "project")
+          .delete();
+      }
 
       // Do not recreate children of a project that is pending deletion locally.
       const liveProjects = new Set(await local.projects.toCollection().primaryKeys());
@@ -432,6 +503,13 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
         await applyDeletionHistory(local, "fee_quotes", quoteVersions),
         pending.get("fee_quotes") ?? new Set(),
       );
+      const clientPlan = planPull(
+        await local.clients.toArray(),
+        await applyDeletionHistory(local, "clients", clientVersions),
+        pending.get("clients") ?? new Set(),
+      );
+      await local.clients.bulkPut(clientPlan.put);
+      await local.clients.bulkDelete(clientPlan.remove);
       const notePlan = planPull(
         deviceNotes,
         (await applyDeletionHistory(local, "project_notes", noteVersions)).filter(
@@ -446,6 +524,32 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
         ),
         pending.get("project_photos") ?? new Set(),
       );
+      const budgetPlan = planPull(
+        deviceBudgets,
+        (await applyDeletionHistory(local, "budgets", budgetVersions)).filter(
+          (version) => !version.record || liveProjects.has(version.record.projectId),
+        ),
+        pending.get("budgets") ?? new Set(),
+      );
+      const removedBudgets = new Set(budgetPlan.remove);
+      for (const budget of deviceBudgets) {
+        if (!liveProjects.has(budget.projectId)) removedBudgets.add(budget.id);
+      }
+      await local.budgets.bulkDelete([...removedBudgets]);
+      await local.budgets.bulkPut(budgetPlan.put);
+      const checklistPlan = planPull(
+        deviceChecklists,
+        (await applyDeletionHistory(local, "checklists", checklistVersions)).filter(
+          (version) => !version.record || liveProjects.has(version.record.projectId),
+        ),
+        pending.get("checklists") ?? new Set(),
+      );
+      const removedChecklists = new Set(checklistPlan.remove);
+      for (const checklist of deviceChecklists) {
+        if (!liveProjects.has(checklist.projectId)) removedChecklists.add(checklist.id);
+      }
+      await local.checklists.bulkDelete([...removedChecklists]);
+      await local.checklists.bulkPut(checklistPlan.put);
       const siteLogPlan = planPull(
         await local.site_logs.toArray(),
         await applyDeletionHistory(local, "site_logs", siteLogVersions),
@@ -468,10 +572,16 @@ async function pullPrivate(local: TrazzoDB, client: Client): Promise<number> {
         takeoffPlan.remove.length +
         quotePlan.put.length +
         quotePlan.remove.length +
+        clientPlan.put.length +
+        clientPlan.remove.length +
         notePlan.put.length +
         notePlan.remove.length +
         photoPlan.put.length +
         photoPlan.remove.length +
+        budgetPlan.put.length +
+        removedBudgets.size +
+        checklistPlan.put.length +
+        removedChecklists.size +
         siteLogPlan.put.length +
         siteLogPlan.remove.length
       );
