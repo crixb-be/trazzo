@@ -49,6 +49,9 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Configure Android permissions and version
+        run: npm run android:configure
+
       - name: Generate native icons and splash from assets/logo.png
         run: npm run icons:native -- --android
 

@@ -1,9 +1,11 @@
 "use client";
 
-import { Mic, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "@/components/ui";
-import { getSpeechRecognitionCtor, type SpeechRecognitionInstance } from "@/lib/speech/dictation";
+import { Mic } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
+import { toast } from "@/components/ui/Feedback";
+import { dictationErrorMessage } from "@/lib/speech/dictation-errors";
+import { useVoiceDictation } from "@/lib/speech/use-voice-dictation";
+import { VoiceRecorderPanel } from "./VoiceRecorderPanel";
 
 export function DictationButton({
   label,
@@ -12,71 +14,49 @@ export function DictationButton({
   label: string;
   onTranscript: (text: string) => void;
 }) {
-  const [supported, setSupported] = useState(false);
-  const [listening, setListening] = useState(false);
-  const recognition = useRef<SpeechRecognitionInstance | null>(null);
+  const id = useId();
+  const mic = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const dictation = useVoiceDictation((text) => {
+    onTranscript(text);
+    toast("Texto dictado agregado.", "ok");
+  });
+  const open = dictation.phase !== "idle";
+  const recording = dictation.phase === "listening";
+  const unsupported = dictation.strategy === "unsupported";
+  const description = unsupported ? dictationErrorMessage(dictation.unsupportedReason) : null;
 
   useEffect(() => {
-    setSupported(!!getSpeechRecognitionCtor(window));
-    return () => {
-      const active = recognition.current;
-      if (!active) return;
-      active.onresult = active.onend = active.onerror = null;
-      active.stop();
-    };
-  }, []);
-
-  function toggle() {
-    if (recognition.current) {
-      recognition.current.stop();
-      return;
+    if (!open && wasOpen.current && document.activeElement === document.body) {
+      mic.current?.focus({ preventScroll: true });
     }
-    const Recognition = getSpeechRecognitionCtor(window);
-    if (!Recognition) return;
-    try {
-      const active = new Recognition();
-      active.lang = "es-PE";
-      active.continuous = false;
-      active.interimResults = false;
-      function reset() {
-        if (recognition.current !== active) return;
-        recognition.current = null;
-        setListening(false);
-      }
-      active.onend = reset;
-      active.onerror = ({ error }) => {
-        reset();
-        if (error !== "aborted")
-          toast(
-            "No se pudo dictar. Revisa el permiso del micrófono e inténtalo de nuevo.",
-            "error",
-          );
-      };
-      active.onresult = ({ results, resultIndex }) => {
-        const transcript = results[resultIndex]?.[0]?.transcript;
-        if (transcript) onTranscript(transcript);
-      };
-      recognition.current = active;
-      active.start();
-      setListening(true);
-    } catch {
-      recognition.current = null;
-      setListening(false);
-      toast("No se pudo iniciar el dictado.", "error");
-    }
-  }
+    wasOpen.current = open;
+  }, [open]);
 
-  if (!supported) return null;
-  const Icon = listening ? Square : Mic;
   return (
-    <button
-      type="button"
-      className="icon-btn"
-      onClick={toggle}
-      aria-label={"Dictar por voz: " + label}
-      aria-pressed={listening}
-    >
-      <Icon size={17} aria-hidden="true" />
-    </button>
+    <>
+      <button
+        ref={mic}
+        type="button"
+        className="icon-btn site-log-dictation-button"
+        onClick={open ? dictation.cancel : dictation.start}
+        aria-label={"Dictar por voz: " + label}
+        aria-pressed={open}
+        aria-haspopup="dialog"
+        aria-controls={open ? id : undefined}
+        aria-describedby={description ? id + "-unavailable" : undefined}
+        title={description ?? undefined}
+        disabled={unsupported}
+      >
+        <Mic size={17} aria-hidden="true" />
+        {recording && <span className="site-log-dictation-dot" aria-hidden="true" />}
+      </button>
+      {description && (
+        <span id={id + "-unavailable"} hidden>
+          {description}
+        </span>
+      )}
+      {open && <VoiceRecorderPanel id={id} label={label} dictation={dictation} />}
+    </>
   );
 }

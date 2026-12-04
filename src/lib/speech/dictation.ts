@@ -2,16 +2,21 @@ export interface SpeechRecognitionInstance {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  onstart: (() => void) | null;
+  onsoundstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onsoundend: (() => void) | null;
   onend: (() => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onresult:
     | ((event: {
         resultIndex: number;
-        results: ArrayLike<ArrayLike<{ transcript: string }>>;
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
       }) => void)
     | null;
   start(): void;
   stop(): void;
+  abort(): void;
 }
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { APP_INFO } from "@/lib/app-info";
 
 import { matchesNavItem, NAV_ITEMS } from "./nav-items";
 
@@ -36,6 +37,7 @@ export function Sidebar() {
       <div className="sidebar-footer">
         <span className="mono small">RNE / 2026</span>
         <span className="muted small">Trabajo local primero</span>
+        <span className="mono muted small">v{APP_INFO.version}</span>
       </div>
     </aside>
   );

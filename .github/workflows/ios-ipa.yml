@@ -36,6 +36,9 @@ jobs:
           fi
           npx cap sync ios
 
+      - name: Configure iOS permissions and version
+        run: npm run ios:configure
+
       - name: Generate native icons and splash from assets/logo.png
         run: npm run icons:native -- --ios
 
