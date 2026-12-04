@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  NATIVE_APP_CLASS,
+  NO_FLASH_DISPLAY_SCRIPT,
   nextTheme,
   parseTextSize,
   parseTheme,
@@ -66,5 +68,39 @@ describe("display preferences", () => {
 
   it("only grows the text", () => {
     expect(TEXT_SIZE_OPTIONS.map((option) => option.scale)).toEqual([1, 1.15, 1.3]);
+  });
+});
+
+describe("no-flash script", () => {
+  function run(capacitor?: unknown) {
+    const classes = new Set<string>();
+    const root = {
+      classList: {
+        add: (name: string) => classes.add(name),
+        remove: (name: string) => classes.delete(name),
+        toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)),
+      },
+      dataset: {} as Record<string, string>,
+    };
+    const storage = { getItem: () => null };
+    new Function("document", "localStorage", "window", NO_FLASH_DISPLAY_SCRIPT)(
+      { documentElement: root },
+      storage,
+      { Capacitor: capacitor },
+    );
+    return { classes, dataset: root.dataset };
+  }
+
+  it("marks the Android/iOS shell so the tab bar can use glass", () => {
+    const { classes, dataset } = run({ isNativePlatform: () => true, getPlatform: () => "ios" });
+    expect(classes.has(NATIVE_APP_CLASS)).toBe(true);
+    expect(dataset.platform).toBe("ios");
+  });
+
+  it("leaves the browser and the PWA untouched", () => {
+    expect(run().classes.has(NATIVE_APP_CLASS)).toBe(false);
+    const web = run({ isNativePlatform: () => false, getPlatform: () => "web" });
+    expect(web.classes.has(NATIVE_APP_CLASS)).toBe(false);
+    expect(web.dataset.platform).toBeUndefined();
   });
 });

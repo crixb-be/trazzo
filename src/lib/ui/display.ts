@@ -101,6 +101,9 @@ export function saveDisplay(next: Partial<DisplayPreferences>): void {
   );
 }
 
+/** Class set on <html> inside the Android/iOS app shell (Capacitor). */
+export const NATIVE_APP_CLASS = "native-app";
+
 /**
  * Runs before the first paint so the page never flashes the wrong theme.
  * Kept as a string because it is inlined in <head>.
@@ -113,5 +116,14 @@ export const NO_FLASH_DISPLAY_SCRIPT = [
   `  var text = localStorage.getItem("${TEXT_SIZE_KEY}");`,
   `  root.classList.toggle("dark", theme !== "light" && theme !== "${LEGACY_LIGHT_THEME}");`,
   '  if (text === "grande" || text === "muy-grande") root.dataset.text = text;',
+  "} catch (_) {}",
+  // Capacitor injects its bridge before the page runs, so the native shell is
+  // known here and the glass tab bar paints from the first frame.
+  "try {",
+  "  var cap = window.Capacitor;",
+  "  if (cap && cap.isNativePlatform && cap.isNativePlatform()) {",
+  `    root.classList.add("${NATIVE_APP_CLASS}");`,
+  "    root.dataset.platform = cap.getPlatform();",
+  "  }",
   "} catch (_) {}",
 ].join("\n");
