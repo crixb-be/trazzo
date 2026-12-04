@@ -360,61 +360,94 @@ html .page-intro > .chip {
 
 /* ------------------------------------------- app Android/iOS: barra glass */
 /* Solo dentro de la app nativa (html.native-app, ver NO_FLASH_DISPLAY_SCRIPT):
-   la barra acoplada se vuelve vidrio esmerilado y el contenido se ve detrás. */
+   la barra flota sobre el contenido como una cápsula de cristal esmerilado y
+   el ítem activo se apoya en una cápsula interior concéntrica. */
 @media (max-width: 1023px) {
+  html.native-app {
+    --glass-gap: 12px;
+    --glass-bar-height: 64px;
+    /* Borde superior de la cápsula: todo lo fijo abajo se apoya encima. */
+    --glass-bar-top: calc(env(safe-area-inset-bottom) + var(--glass-gap) + var(--glass-bar-height));
+  }
   html.native-app .bottom-nav {
-    --glass-edge: color-mix(in srgb, #ffffff 70%, transparent);
-    background: color-mix(in srgb, var(--surface) 56%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    border-top: 1px solid var(--glass-edge);
+    left: calc(env(safe-area-inset-left) + var(--glass-gap));
+    right: calc(env(safe-area-inset-right) + var(--glass-gap));
+    bottom: calc(env(safe-area-inset-bottom) + var(--glass-gap));
+    height: var(--glass-bar-height);
+    padding: 5px;
+    gap: 2px;
+    border: 1px solid color-mix(in srgb, #ffffff 70%, transparent);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, #ffffff 52%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
     box-shadow:
-      inset 0 1px 0 var(--glass-edge),
-      0 -10px 30px color-mix(in srgb, #0e1726 10%, transparent);
+      inset 0 1px 0 color-mix(in srgb, #ffffff 85%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, #0e1726 6%, transparent),
+      0 12px 32px color-mix(in srgb, #0e1726 18%, transparent);
   }
   html.dark.native-app .bottom-nav {
-    --glass-edge: color-mix(in srgb, #ffffff 10%, transparent);
-    background: color-mix(in srgb, #111824 52%, transparent);
+    border-color: color-mix(in srgb, #ffffff 14%, transparent);
+    background: color-mix(in srgb, #1c2230 46%, transparent);
     box-shadow:
-      inset 0 1px 0 var(--glass-edge),
-      0 -10px 30px color-mix(in srgb, #000000 40%, transparent);
+      inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, #000000 30%, transparent),
+      0 14px 36px color-mix(in srgb, #000000 55%, transparent);
   }
 
-  /* Iconos sobre vidrio: el activo se apoya en una cápsula de cristal
-     tintada de cobalto (en lugar de la marca superior de la web). */
-  html.native-app .bottom-nav a::before {
-    top: 7px;
-    width: 58px;
-    height: 32px;
+  html.native-app .bottom-nav a {
+    min-height: 0;
+    height: 100%;
+    gap: 2px;
+    padding: 0;
     border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-    opacity: 0;
-    transform: scale(0.7);
-    transition:
-      transform 220ms var(--ease-out),
-      opacity 180ms ease;
+    color: var(--text);
   }
-  html.dark.native-app .bottom-nav a::before {
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
-  }
-  html.native-app .bottom-nav a.active::before {
-    opacity: 1;
-    transform: scale(1);
+  html.native-app .bottom-nav a span {
+    font-size: 11px;
+    font-weight: 600;
   }
   html.native-app .bottom-nav a svg {
     position: relative;
     z-index: 1;
-    height: 32px;
-    filter: drop-shadow(0 1px 0 color-mix(in srgb, #ffffff 35%, transparent));
   }
-  html.dark.native-app .bottom-nav a svg {
-    filter: none;
+  html.native-app .bottom-nav a span {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Cápsula del ítem activo: ocupa ícono y texto, concéntrica con la barra. */
+  html.native-app .bottom-nav a::before {
+    /* Con seis destinos cada ítem es casi cuadrado: la cápsula se estira un
+       poco hacia los lados para leerse como píldora y no como círculo. */
+    top: 1px;
+    bottom: 1px;
+    inset-inline: -5px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, #0e1726 8%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent);
+    opacity: 0;
+    transform: scale(0.82);
+    transition:
+      transform 240ms var(--ease-out),
+      opacity 180ms ease;
+  }
+  html.dark.native-app .bottom-nav a::before {
+    background: color-mix(in srgb, #000000 42%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, #ffffff 6%, transparent);
+  }
+  html.native-app .bottom-nav a.active {
+    background: transparent;
+    color: var(--accent);
+  }
+  html.native-app .bottom-nav a.active::before {
+    opacity: 1;
+    transform: scale(1);
   }
   html.native-app .bottom-nav a:active {
     background: transparent;
@@ -422,6 +455,27 @@ html .page-intro > .chip {
   html.native-app .bottom-nav a:active::before {
     opacity: 1;
     transform: scale(0.94);
+  }
+
+  /* El contenido pasa por detrás de la cápsula; lo fijo abajo sube sobre ella. */
+  html.native-app .main-shell {
+    padding-bottom: calc(var(--glass-bar-top) + 24px);
+  }
+  html.native-app .toast-region {
+    bottom: calc(var(--glass-bar-top) + 10px);
+  }
+  html.native-app body:has(.calculator-result-bar) .toast-region {
+    bottom: calc(var(--glass-bar-top) + 72px);
+  }
+  html.native-app .calculator-result-bar,
+  html.native-app .quote-total-bar {
+    bottom: calc(var(--glass-bar-top) + 8px);
+  }
+  html.native-app .site-log-editor .site-log-save-actions {
+    bottom: calc(var(--glass-bar-top) + 10px);
+  }
+  html.native-app .site-log-voice-panel {
+    --site-log-voice-bottom: calc(var(--glass-bar-top) + 12px);
   }
 }
 
@@ -431,7 +485,7 @@ html .page-intro > .chip {
   }
 }
 
-/* Sin soporte de desenfoque, el vidrio queda casi opaco para leerse bien. */
+/* Sin soporte de desenfoque, el cristal queda casi opaco para leerse bien. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html.native-app .bottom-nav {
     background: color-mix(in srgb, var(--surface) 94%, transparent);
