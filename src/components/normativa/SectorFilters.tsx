@@ -46,17 +46,26 @@ export function SectorFilters<Id extends string>({
           <Star size={14} fill={favorites ? "currentColor" : "none"} aria-hidden="true" />
           Favoritas
         </Chip>
-        {options.map(({ id, label }) => (
-          <Chip
-            key={id}
-            data-sector={id}
-            active={sector === id}
-            aria-pressed={sector === id}
-            onClick={() => onSectorChange(id)}
-          >
-            {label}
-          </Chip>
-        ))}
+        {options.map(({ id, label }) => {
+          // With Favoritas on and no sector picked, "Todos" is not the active filter.
+          const isAll = id === "todos";
+          const active = sector === id && !(isAll && favorites);
+          return (
+            <Chip
+              key={id}
+              data-sector={id}
+              active={active}
+              aria-pressed={active}
+              onClick={() => {
+                // "Todos" while only Favoritas is on means "show everything again".
+                if (isAll && favorites && sector === id) onToggleFavorites();
+                else onSectorChange(id);
+              }}
+            >
+              {label}
+            </Chip>
+          );
+        })}
         {children}
       </div>
       <span className="catalog-count mono" role="status">

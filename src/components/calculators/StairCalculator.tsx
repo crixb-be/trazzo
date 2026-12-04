@@ -59,6 +59,7 @@ export function StairCalculator() {
           />
           <Select
             label="Uso"
+            className="select-wide"
             value={use}
             onChange={(event) => setUse(event.target.value as "vivienda" | "evacuacion")}
             options={[

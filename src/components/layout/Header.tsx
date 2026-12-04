@@ -88,8 +88,9 @@ export function Header() {
         <span className="eyebrow">TRAZZO</span>
         <strong>{pageTitle(pathname)}</strong>
       </div>
-      <div className="header-actions">
-        {activeProject && (
+      {/* Own row on mobile so the page title above always stays visible. */}
+      {activeProject && (
+        <div className="header-context">
           <div className="header-project">
             <Link
               href={"/metrados?project=" + encodeURIComponent(activeProject.id)}
@@ -107,7 +108,9 @@ export function Header() {
               <X size={14} aria-hidden="true" />
             </button>
           </div>
-        )}
+        </div>
+      )}
+      <div className="header-actions">
         <OfflineBadge />
         <ThemeToggle />
         <Link

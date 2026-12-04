@@ -112,6 +112,10 @@
   gap: 13px;
   margin-top: 18px;
 }
+/* A select whose options carry a value ("Vivienda · 0.90 m") takes the whole row. */
+.field-grid > .field:has(> .select-wide) {
+  grid-column: 1 / -1;
+}
 .input-note {
   display: flex;
   align-items: center;

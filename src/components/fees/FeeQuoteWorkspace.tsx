@@ -321,7 +321,11 @@ export function FeeQuoteWorkspace() {
             conversar.
           </p>
         </div>
-        <span className="chip">{quotes.length} guardadas</span>
+        {quotes.length > 0 && (
+          <span className="chip">
+            {quotes.length} {quotes.length === 1 ? "guardada" : "guardadas"}
+          </span>
+        )}
       </div>
       <div className="fees-layout">
         <aside className="quote-sidebar">

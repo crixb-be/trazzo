@@ -283,20 +283,42 @@ html .search-box:focus-within {
   cursor: pointer;
   color: var(--muted);
 }
+/* Desktop/tablet: the pill sits right before the header actions. */
+.header-context {
+  display: flex;
+  min-width: 0;
+  margin-left: auto;
+  margin-right: calc(var(--space-2) - var(--space-5));
+}
 @media (max-width: 640px) {
-  html .header:has(.header-project) {
-    gap: var(--space-2);
-  }
   .header-actions {
     min-width: 0;
   }
   .header-actions > :is(.icon-btn, .account-avatar, .status) {
     flex: none;
   }
-  .header-project a span {
-    max-width: 84px;
+  /* Mobile: the pill drops to a compact second row so the page title keeps its place. */
+  html .header:has(> .header-context) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0;
+    padding-bottom: 8px;
   }
-  .header-actions:has(.header-project) .status-label {
-    display: none;
+  html .header:has(> .header-context) > :is(.header-brand, .header-actions) {
+    display: flex;
+    min-height: 60px;
+    align-items: center;
+  }
+  html .header:has(> .header-context) > .header-title {
+    min-height: 60px;
+    justify-content: center;
+  }
+  .header > .header-context {
+    order: 3;
+    flex: 0 0 100%;
+    margin: 0;
+  }
+  .header-project a span {
+    max-width: calc(100vw - 96px);
   }
 }
