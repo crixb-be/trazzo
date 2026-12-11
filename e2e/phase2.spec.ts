@@ -40,8 +40,6 @@ test("materiales envía cantidades con merma una sola vez a un proyecto", async 
   await expect(page.getByRole("main").getByRole("status")).toContainText("Cantidades enviadas");
   await page.goto("/metrados?tab=metrados");
   await expect(
-    page
-      .locator(".takeoff-mobile-list")
-      .getByText("Concreto por resistencia · Cemento", { exact: false }),
+    page.locator(".takeoff-mobile-list").getByText("Contrapiso · Cemento", { exact: false }),
   ).toBeVisible();
 });

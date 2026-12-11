@@ -1,0 +1,328 @@
+/* Calculadora de dosificación y lista de pedido. */
+.dos-calculator,
+.dos-toolbar,
+.dos-summary,
+.dos-order {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.dos-toolbar {
+  margin-bottom: var(--space-1);
+}
+
+.dos-toolbar-actions,
+.dos-chips,
+.dos-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dos-storage-status {
+  flex-basis: 100%;
+}
+
+.dos-toolbar p,
+.dos-section p,
+.dos-order :is(h2, h3, p) {
+  margin: 0;
+}
+
+.dos-tabs {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dos-tabs button,
+.dos-order-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.dos-tabs svg,
+.dos-order-link svg {
+  flex: none;
+}
+
+.dos-calculator :is(.segmented, .segmented button, .chip) {
+  border-radius: var(--radius-pill);
+}
+
+.dos-calculator .segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.dos-calculator :is(.segmented button, .dos-chips .chip).active {
+  border-color: var(--border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dos-order-link {
+  min-height: var(--touch-min);
+  text-decoration: none;
+}
+
+.dos-layout,
+.dos-layout > :is(.calculator-inputs, .calculator-visual) {
+  min-width: 0;
+}
+
+.dos-inputs,
+.dos-section,
+.dos-option-field {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.dos-inputs {
+  gap: var(--space-5);
+}
+
+.dos-section + .dos-section {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-4);
+}
+
+.dos-section > h2.eyebrow,
+.dos-summary > h2.eyebrow {
+  margin: 0;
+}
+
+.dos-option-field {
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.dos-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.dos-calculator :is(.field, .number-field, .input) {
+  min-width: 0;
+}
+
+.dos-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.dos-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+.dos-metrics dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.dos-metrics dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.dos-summary > .btn {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.dos-order {
+  scroll-margin-block-start: var(--space-4);
+}
+
+.dos-reference-field {
+  max-width: 30rem;
+}
+
+.dos-order-table-wrap {
+  min-width: 0;
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.dos-order-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.dos-order-table :is(th, td) {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.dos-order-table td strong {
+  font-family: var(--font-numeric);
+  font-weight: 500;
+}
+
+.dos-order-table td :is(span, small) {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.dos-order-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dos-order-table tbody {
+  display: block;
+}
+
+.dos-order-table tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--border);
+}
+
+.dos-order-table tbody th {
+  grid-column: 1 / -1;
+}
+
+.dos-order-items {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dos-order-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.dos-calculator .dos-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+}
+
+@container (min-width: 29rem) {
+  .dos-order-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .dos-order-table tbody {
+    display: table-row-group;
+  }
+
+  .dos-order-table tr {
+    display: table-row;
+  }
+
+  .dos-order-table :is(th, td) {
+    padding: var(--space-2);
+  }
+
+  .dos-order-table td > span {
+    display: none;
+  }
+}
+
+@media (min-width: 520px) {
+  .dos-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .dos-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+  }
+
+  .dos-toolbar-actions {
+    justify-content: flex-end;
+    text-align: end;
+  }
+
+  .dos-tabs button {
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (max-width: 420px) {
+  .dos-layout .dos-inputs,
+  .dos-layout .dos-summary,
+  .dos-calculator .dos-order {
+    padding: var(--space-3);
+  }
+}
+
+.dos-order-note {
+  margin: 0;
+}
+
+/* Barra flotante del resultado en móvil: el valor numérico tiene prioridad y la
+   etiqueta secundaria cede espacio (y desaparece en pantallas estrechas). */
+@media (max-width: 1023px) {
+  .dos-calculator .calculator-result-bar > div > .eyebrow {
+    flex: 1 1 0;
+    order: 2;
+  }
+
+  .dos-calculator .calculator-result-bar > div > strong {
+    flex: 0 1 auto;
+    order: 1;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 479px) {
+  .dos-calculator .calculator-result-bar > div > .eyebrow {
+    display: none;
+  }
+}

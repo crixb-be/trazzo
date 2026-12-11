@@ -26,7 +26,7 @@ import {
   Check as PhCheck,
   CheckCircle,
   CircleNotch,
-  ClipboardText,
+  ClipboardText as PhClipboardText,
   Cloud as PhCloud,
   CloudArrowUp,
   CloudSlash,
@@ -34,6 +34,7 @@ import {
   Compass as PhCompass,
   CompassTool,
   Copy as PhCopy,
+  Cube as PhCube,
   DoorOpen as PhDoorOpen,
   DotsThree,
   DownloadSimple,
@@ -55,12 +56,14 @@ import {
   Info as PhInfo,
   Key,
   Lightning as PhLightning,
+  LineSegments as PhLineSegments,
   Lock as PhLock,
   MagnifyingGlass,
   Microphone,
   Minus as PhMinus,
   Moon as PhMoon,
   NotePencil,
+  PaintRoller as PhPaintRoller,
   PaperPlaneRight,
   PencilSimpleLine,
   Plus as PhPlus,
@@ -78,6 +81,7 @@ import {
   TreeStructure,
   UploadSimple,
   User,
+  Wall as PhWall,
   Warning,
   Waves as PhWaves,
   WifiHigh,
@@ -117,13 +121,15 @@ export const CheckCircle2 = icon(CheckCircle, "CheckCircle2");
 export const ChevronDown = icon(CaretDown, "ChevronDown", "bold");
 export const ChevronLeft = icon(CaretLeft, "ChevronLeft", "bold");
 export const ChevronRight = icon(CaretRight, "ChevronRight", "bold");
-export const ClipboardList = icon(ClipboardText, "ClipboardList");
+export const ClipboardList = icon(PhClipboardText, "ClipboardList");
+export const ClipboardText = icon(PhClipboardText, "ClipboardText");
 export const Cloud = icon(PhCloud, "Cloud");
 export const CloudAlert = icon(CloudWarning, "CloudAlert");
 export const CloudOff = icon(CloudSlash, "CloudOff");
 export const CloudUpload = icon(CloudArrowUp, "CloudUpload");
 export const Compass = icon(PhCompass, "Compass");
 export const Copy = icon(PhCopy, "Copy");
+export const Cube = icon(PhCube, "Cube");
 export const DoorOpen = icon(PhDoorOpen, "DoorOpen");
 export const Download = icon(DownloadSimple, "Download");
 export const DraftingCompass = icon(CompassTool, "DraftingCompass");
@@ -145,6 +151,7 @@ export const Images = icon(PhImages, "Images");
 export const Info = icon(PhInfo, "Info");
 export const KeyRound = icon(Key, "KeyRound");
 export const Lightning = icon(PhLightning, "Lightning");
+export const LineSegments = icon(PhLineSegments, "LineSegments");
 export const ListFilter = icon(FunnelSimple, "ListFilter");
 export const LoaderCircle = icon(CircleNotch, "LoaderCircle", "bold");
 export const Lock = icon(PhLock, "Lock");
@@ -158,6 +165,7 @@ export const MoreHorizontal = icon(DotsThree, "MoreHorizontal", "bold");
 export const MoveUpRight = icon(PhArrowUpRight, "MoveUpRight");
 export const Network = icon(TreeStructure, "Network");
 export const NotebookPen = icon(NotePencil, "NotebookPen");
+export const PaintRoller = icon(PhPaintRoller, "PaintRoller");
 export const Plus = icon(PhPlus, "Plus", "bold");
 export const Printer = icon(PhPrinter, "Printer");
 export const RefreshCw = icon(ArrowsClockwise, "RefreshCw");
@@ -176,6 +184,7 @@ export const Sun = icon(PhSun, "Sun");
 export const Trash2 = icon(Trash, "Trash2");
 export const Upload = icon(UploadSimple, "Upload");
 export const UserRound = icon(User, "UserRound");
+export const Wall = icon(PhWall, "Wall");
 export const Waves = icon(PhWaves, "Waves");
 export const Wifi = icon(WifiHigh, "Wifi");
 export const WifiOff = icon(WifiSlash, "WifiOff");

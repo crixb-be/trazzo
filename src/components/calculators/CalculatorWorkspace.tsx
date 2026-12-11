@@ -14,6 +14,8 @@ import { CommunalA090Calculator } from "./CommunalA090Calculator";
 import { EducationCalculator } from "./EducationCalculator";
 import { WaterCalculator } from "./WaterCalculator";
 import { InstallationsCalculator } from "./installations/InstallationsCalculator";
+import { DosageCalculator } from "./dosage/DosageCalculator";
+import { DOSAGE_REFERENCE_NOTE } from "@/lib/calculators/dosage";
 
 import { MaterialsCalculator } from "./materials/MaterialsCalculator";
 
@@ -60,6 +62,7 @@ export function CalculatorWorkspace() {
         {activeTab === "rampas" && <RampCalculator />}
         {activeTab === "agua" && <WaterCalculator />}
         {activeTab === "instalaciones" && <InstallationsCalculator />}
+        {activeTab === "dosificacion" && <DosageCalculator />}
         {activeTab === "pozos" && <LightWellCalculator />}
         {activeTab === "evacuacion" && <EvacuationCalculator />}
         {activeTab === "salud-nts113" && <HealthNts113Calculator />}
@@ -67,7 +70,7 @@ export function CalculatorWorkspace() {
         {activeTab === "educacion" && <EducationCalculator />}
       </CalculatorTabContext>
       <footer className="calculator-footnote">
-        <p>{RNE_WARNING}</p>
+        <p>{activeTab === "dosificacion" ? DOSAGE_REFERENCE_NOTE : RNE_WARNING}</p>
         {activeTab === "salud-nts113" && <p>{NTS113_LEGAL_NOTE}</p>}
         {activeTab === "comunales-a090" && <p>{A090_LEGAL_NOTE}</p>}
         {activeTab === "educacion" && (

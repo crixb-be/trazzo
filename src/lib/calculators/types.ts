@@ -8,6 +8,7 @@ export type CalculatorTab =
   | "cabida"
   | "utilidades"
   | "materiales"
+  | "dosificacion"
   | "escaleras"
   | "rampas"
   | "agua"

@@ -8,7 +8,8 @@ export const CALCULATOR_TABS: Array<{ id: CalculatorTab; label: string }> = [
   { id: "parking", label: "Plazas accesibles" },
   { id: "cabida", label: "Cabida de terreno" },
   { id: "utilidades", label: "Utilidades de campo" },
-  { id: "materiales", label: "Materiales" },
+  { id: "materiales", label: "Acabados y presupuesto" },
+  { id: "dosificacion", label: "Dosificación y materiales en obra" },
   { id: "escaleras", label: "Escaleras" },
   { id: "rampas", label: "Rampas" },
   { id: "agua", label: "Dotación de agua" },
@@ -30,7 +31,10 @@ export const CALCULATOR_GROUPS: readonly { label: string; ids: readonly Calculat
   { label: "Dotaciones", ids: ["agua", "sanitarios", "luz", "pozos"] },
   { label: "Instalaciones", ids: ["instalaciones"] },
   { label: "Salud, Educación y Comunales", ids: ["salud-nts113", "educacion", "comunales-a090"] },
-  { label: "Obra", ids: ["materiales", "utilidades", "cabida", "techo", "ocupacion"] },
+  {
+    label: "Obra",
+    ids: ["dosificacion", "materiales", "utilidades", "cabida", "techo", "ocupacion"],
+  },
   { label: "Conversores", ids: ["escalas", "pies"] },
 ];
 

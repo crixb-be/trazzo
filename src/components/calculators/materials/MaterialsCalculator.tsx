@@ -4,14 +4,13 @@ import Link from "next/link";
 import { NumberField } from "@/components/ui";
 import { MATERIALS } from "@/data/seed-rne";
 import {
-  CONCRETE_RECIPES,
   DEFAULT_MATERIAL_INPUT,
   MATERIAL_MODES,
   YIELD_DATE,
   type MaterialMode,
   type MaterialInput,
 } from "@/data/rendimientos";
-import { computeMaterials, steelKg } from "@/lib/calculators/materials/quantities";
+import { computeMaterials } from "@/lib/calculators/materials/quantities";
 import { useProjects } from "@/lib/offline/hooks";
 import { db } from "@/lib/offline/db";
 import { saveTakeoff } from "@/lib/offline/repositories";
@@ -20,15 +19,10 @@ import { ShareResult } from "@/components/ui/ShareResult";
 import { materialsResultSheet } from "@/lib/share/workspace-sheets";
 const fields: Record<string, [string, string]> = {
   area: ["Área neta", "m²"],
-  volume: ["Volumen", "m³"],
   thickness: ["Espesor", "m"],
   bags: ["Cemento por m³", "bolsas de 42.5 kg"],
   sand: ["Arena por m³", "m³"],
   stone: ["Piedra por m³", "m³"],
-  brickLength: ["Largo del ladrillo", "m"],
-  brickWidth: ["Ancho del ladrillo", "m"],
-  brickHeight: ["Alto del ladrillo", "m"],
-  joint: ["Junta", "m"],
   mortarRatio: ["Arena por parte de cemento", "partes en volumen"],
   dryFactor: ["Factor de volumen seco", ""],
   tileLength: ["Largo de pieza", "m"],
@@ -37,26 +31,31 @@ const fields: Record<string, [string, string]> = {
   bagKg: ["Peso de bolsa de pegamento", "kg"],
   coverage: ["Rendimiento por mano", "m²/galón"],
   coats: ["Manos", ""],
-  barLength: ["Longitud de varilla", "m"],
-  steelQuantity: ["Cantidad de entrada", "kg o varillas según sentido"],
   concretePerM2: ["Concreto por área de losa", "m³/m²"],
   roofBricks: ["Ladrillos de techo por área", "und/m²"],
   waste: ["Merma", "%"],
 };
-const modeFields: Record<MaterialMode, string[]> = {
-  concreto: ["volume", "bags", "sand", "stone"],
-  muro: ["area", "brickLength", "brickWidth", "brickHeight", "joint", "mortarRatio", "dryFactor"],
-  tarrajeo: ["area", "thickness", "mortarRatio", "dryFactor"],
+// Concreto, muros, tarrajeo y acero viven en «Dosificación y materiales en obra».
+const FINISH_MODES = ["contrapiso", "ceramico", "porcelanato", "pintura", "losa"] as const;
+type FinishMode = (typeof FINISH_MODES)[number] & MaterialMode;
+const modeFields: Record<FinishMode, string[]> = {
   contrapiso: ["area", "thickness", "mortarRatio", "dryFactor"],
   ceramico: ["area", "tileLength", "tileWidth", "adhesive", "bagKg"],
   porcelanato: ["area", "tileLength", "tileWidth", "adhesive", "bagKg"],
   pintura: ["area", "coverage", "coats"],
-  acero: ["steelQuantity", "barLength"],
   losa: ["area", "concretePerM2", "roofBricks", "bags", "sand", "stone"],
 };
+function inputFor(mode: FinishMode): MaterialInput {
+  return {
+    ...DEFAULT_MATERIAL_INPUT,
+    thickness: mode === "contrapiso" ? 0.05 : DEFAULT_MATERIAL_INPUT.thickness,
+    tileLength: mode === "porcelanato" ? 0.6 : 0.45,
+    tileWidth: mode === "porcelanato" ? 0.6 : 0.45,
+  };
+}
 export function MaterialsCalculator() {
-  const [mode, setMode] = useState<MaterialMode>("concreto");
-  const [p, setP] = useState(DEFAULT_MATERIAL_INPUT);
+  const [mode, setMode] = useState<FinishMode>("contrapiso");
+  const [p, setP] = useState(() => inputFor("contrapiso"));
   const [project, setProject] = useState("");
   const projects = useProjects();
   const [notice, setNotice] = useState("");
@@ -124,11 +123,15 @@ export function MaterialsCalculator() {
   }
   return (
     <section>
-      <h2>Materiales de obra</h2>
+      <h2>Acabados y presupuesto</h2>
       <p>
         Rendimientos referenciales editables · {YIELD_DATE}. Precios del catálogo referenciales;
-        confirma cotización local. Concreto y losa requieren diseño de mezcla y cálculo estructural.
-        Se excluyen agua de amasado, acero de losa y encofrado.
+        confirma cotización local. La losa requiere diseño de mezcla y cálculo estructural. Se
+        excluyen agua de amasado, acero de losa y encofrado.
+      </p>
+      <p className="small muted">
+        Para concreto, muros de ladrillo, tarrajeo y acero usa{" "}
+        <Link href="/calculadoras?tab=dosificacion">Dosificación y materiales en obra</Link>.
       </p>
       <label>
         Trabajo
@@ -136,86 +139,18 @@ export function MaterialsCalculator() {
           className="input"
           value={mode}
           onChange={(e) => {
-            const m = e.target.value as MaterialMode;
+            const m = e.target.value as FinishMode;
             setMode(m);
-            setP({
-              ...DEFAULT_MATERIAL_INPUT,
-              thickness: m === "contrapiso" ? 0.05 : 0.015,
-              tileLength: m === "porcelanato" ? 0.6 : 0.45,
-              tileWidth: m === "porcelanato" ? 0.6 : 0.45,
-            });
+            setP(inputFor(m));
           }}
         >
-          {Object.entries(MATERIAL_MODES).map(([key, label]) => (
+          {FINISH_MODES.map((key) => (
             <option key={key} value={key}>
-              {label}
+              {MATERIAL_MODES[key]}
             </option>
           ))}
         </select>
       </label>
-      {mode === "concreto" && (
-        <label>
-          Resistencia objetivo (kg/cm²)
-          <select
-            className="input"
-            defaultValue="210"
-            onChange={(e) => setP({ ...p, ...CONCRETE_RECIPES[e.target.value] })}
-          >
-            {Object.keys(CONCRETE_RECIPES).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {mode === "muro" && (
-        <label>
-          Aparejo
-          <select
-            className="input"
-            value={p.bond}
-            onChange={(e) => setP({ ...p, bond: +e.target.value })}
-          >
-            {["Soga", "Cabeza", "Canto"].map((v, i) => (
-              <option value={i} key={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {mode === "acero" && (
-        <div className="field-grid">
-          <label>
-            Diámetro
-            <select
-              className="input"
-              value={p.diameter}
-              onChange={(e) => setP({ ...p, diameter: +e.target.value })}
-            >
-              {[
-                [9.525, '3/8"'],
-                [12.7, '1/2"'],
-                [15.875, '5/8"'],
-              ].map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l} · {v} mm
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Sentido
-            <select
-              className="input"
-              value={p.steelDirection}
-              onChange={(e) => setP({ ...p, steelDirection: +e.target.value })}
-            >
-              <option value="0">kg → varillas completas</option>
-              <option value="1">varillas → kg</option>
-            </select>
-          </label>
-        </div>
-      )}
       <div className="field-grid">
         {[...modeFields[mode], "waste"].map((key) => (
           <NumberField
@@ -248,12 +183,6 @@ export function MaterialsCalculator() {
               </div>
             );
           })}
-          {mode === "acero" && (
-            <p>
-              Peso teórico de las varillas resultantes:{" "}
-              {steelKg(p.diameter, p.barLength, rows[0].quantity).toFixed(2)} kg (ρ ≈ 7850 kg/m³).
-            </p>
-          )}
           {sheet && (
             <div className="hero-actions" aria-label="Acciones del resultado de materiales">
               <ShareResult sheet={sheet} />

@@ -14,9 +14,11 @@ import { CalculatorTabContext } from "./CalculatorTabContext";
 export function CopyResultButton({
   text,
   copyLabel = "Copiar resultado",
+  disabled = false,
 }: {
   text: string;
   copyLabel?: string;
+  disabled?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const reset = useRef<number | undefined>(undefined);
@@ -52,7 +54,7 @@ export function CopyResultButton({
   }
 
   return (
-    <Button size="sm" onClick={() => void copy()}>
+    <Button size="sm" disabled={disabled} onClick={() => void copy()}>
       {copied ? <Check size={14} /> : <Copy size={14} />}
       {copied ? "Copiado" : copyLabel}
     </Button>

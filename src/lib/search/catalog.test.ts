@@ -49,6 +49,15 @@ it.each(["unidades hunter", "cisterna tanque elevado", "caida de tension", "maxi
   },
 );
 
+it.each(["bolsas de cemento", "ladrillo pandereta", "varillas de fierro", "pedido de obra"])(
+  "encuentra la calculadora de dosificación al buscar %s",
+  (query) => {
+    expect(searchCatalog(query, RNE_CARDS, [], [])).toContainEqual(
+      expect.objectContaining({ href: "/calculadoras?tab=dosificacion" }),
+    );
+  },
+);
+
 it("encuentra clientes por nombre o documento y abre la agenda filtrada", () => {
   const clients = [{ id: "cliente-1", name: "Lucía Ríos", document: "01234567" }];
   for (const query of ["lucia rios", "01234567"]) {
@@ -122,3 +131,15 @@ it("busca proyectos locales sin confundir identificadores", () => {
   );
   expect(result[0].href).toBe("/metrados?project=a%2Fb");
 });
+
+it.each(["acabados y presupuesto", "porcelanato", "losa aligerada"])(
+  "encuentra Acabados y presupuesto al buscar %s",
+  (query) => {
+    expect(searchCatalog(query, RNE_CARDS, [], [])).toContainEqual(
+      expect.objectContaining({
+        href: "/calculadoras?tab=materiales",
+        title: "Acabados y presupuesto",
+      }),
+    );
+  },
+);
