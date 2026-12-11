@@ -18,6 +18,11 @@ export const TOOL_CATALOG = [
   ["escaleras", "Escaleras"],
   ["rampas", "Rampas"],
   ["agua", "Dotación de agua"],
+  [
+    "instalaciones",
+    "Instalaciones sanitarias y eléctricas · IS.010 / EM.010",
+    "hunter unidades gasto cisterna tanque elevado tubería diámetro máxima demanda cuadro de cargas alimentador interruptor termomagnético itm conductor calibre caída de tensión terma cocina electrobomba",
+  ],
   ["pozos", "Pozos de luz"],
   ["evacuacion", "Evacuación"],
   [

@@ -13,6 +13,7 @@ import { HealthNts113Calculator } from "./HealthNts113Calculator";
 import { CommunalA090Calculator } from "./CommunalA090Calculator";
 import { EducationCalculator } from "./EducationCalculator";
 import { WaterCalculator } from "./WaterCalculator";
+import { InstallationsCalculator } from "./installations/InstallationsCalculator";
 
 import { MaterialsCalculator } from "./materials/MaterialsCalculator";
 
@@ -58,6 +59,7 @@ export function CalculatorWorkspace() {
         {activeTab === "escaleras" && <StairCalculator />}
         {activeTab === "rampas" && <RampCalculator />}
         {activeTab === "agua" && <WaterCalculator />}
+        {activeTab === "instalaciones" && <InstallationsCalculator />}
         {activeTab === "pozos" && <LightWellCalculator />}
         {activeTab === "evacuacion" && <EvacuationCalculator />}
         {activeTab === "salud-nts113" && <HealthNts113Calculator />}

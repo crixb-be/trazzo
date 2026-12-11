@@ -37,6 +37,7 @@ import {
   DoorOpen as PhDoorOpen,
   DotsThree,
   DownloadSimple,
+  Drop as PhDrop,
   EnvelopeSimple,
   Eye as PhEye,
   FileArrowUp,
@@ -53,9 +54,11 @@ import {
   Images as PhImages,
   Info as PhInfo,
   Key,
+  Lightning as PhLightning,
   Lock as PhLock,
   MagnifyingGlass,
   Microphone,
+  Minus as PhMinus,
   Moon as PhMoon,
   NotePencil,
   PaperPlaneRight,
@@ -124,6 +127,7 @@ export const Copy = icon(PhCopy, "Copy");
 export const DoorOpen = icon(PhDoorOpen, "DoorOpen");
 export const Download = icon(DownloadSimple, "Download");
 export const DraftingCompass = icon(CompassTool, "DraftingCompass");
+export const Drop = icon(PhDrop, "Drop");
 export const Edit3 = icon(PencilSimpleLine, "Edit3");
 export const ExternalLink = icon(ArrowSquareOut, "ExternalLink");
 export const Eye = icon(PhEye, "Eye");
@@ -140,6 +144,7 @@ export const ImageUp = icon(ImageSquare, "ImageUp");
 export const Images = icon(PhImages, "Images");
 export const Info = icon(PhInfo, "Info");
 export const KeyRound = icon(Key, "KeyRound");
+export const Lightning = icon(PhLightning, "Lightning");
 export const ListFilter = icon(FunnelSimple, "ListFilter");
 export const LoaderCircle = icon(CircleNotch, "LoaderCircle", "bold");
 export const Lock = icon(PhLock, "Lock");
@@ -147,6 +152,7 @@ export const LogOut = icon(SignOut, "LogOut");
 export const Mail = icon(EnvelopeSimple, "Mail");
 export const MessageSquare = icon(ChatText, "MessageSquare");
 export const Mic = icon(Microphone, "Mic");
+export const Minus = icon(PhMinus, "Minus", "bold");
 export const Moon = icon(PhMoon, "Moon");
 export const MoreHorizontal = icon(DotsThree, "MoreHorizontal", "bold");
 export const MoveUpRight = icon(PhArrowUpRight, "MoveUpRight");
