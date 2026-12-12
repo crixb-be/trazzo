@@ -24,8 +24,14 @@ describe("sectores normativos", () => {
 
   it("filtra las fichas de Educación, Salud y Comercio y Oficinas", () => {
     expect(codesForSector("educacion")).toEqual(["A.040", "MINEDU 208"]);
-    expect(filterBySector("educacion")).toEqual(EDUCATION_CARDS);
-    expect(filterBySector("salud")).toEqual(NTS113_CARDS);
+    expect(filterBySector("educacion")).toEqual([
+      RNE_CARDS.find(({ slug }) => slug === "consulta-a040"),
+      ...EDUCATION_CARDS,
+    ]);
+    expect(filterBySector("salud")).toEqual([
+      RNE_CARDS.find(({ slug }) => slug === "consulta-a050"),
+      ...NTS113_CARDS,
+    ]);
     expect(new Set(filterBySector("comercio-oficinas").map(({ norm_code }) => norm_code))).toEqual(
       new Set(["A.070", "A.080"]),
     );

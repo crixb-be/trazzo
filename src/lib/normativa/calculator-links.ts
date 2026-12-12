@@ -8,6 +8,7 @@ const primaryCards: Partial<Record<CalculatorTab, string>> = {
   parking: "estacionamiento-accesible",
   evacuacion: "ancho-evacuacion-por-ocupante",
   agua: "dotacion-agua-vivienda",
+  sismico: "consulta-e030",
   "comunales-a090": "a090-aforo",
   educacion: "a040-ocupantes",
   "salud-nts113": "nts113-consultorios-areas",

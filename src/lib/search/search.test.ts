@@ -40,9 +40,12 @@ describe("tolerant RNE search", () => {
   it("keeps baño away from vano", () => {
     const results = searchCards(RNE_CARDS, "baño");
     expect(results.slice(0, 3).some((card) => card.slug === "vano-puerta-altura")).toBe(false);
-    expect(["giro-silla-ruedas", "puerta-accesible-ancho", "pozo-luz-servicios"]).toContain(
-      results[0]?.slug,
-    );
+    expect([
+      "giro-silla-ruedas",
+      "puerta-accesible-ancho",
+      "pozo-luz-servicios",
+      "nts113-espera-sshh-consulta",
+    ]).toContain(results[0]?.slug);
   });
 
   it("ranks exact architectural intent first", () => {

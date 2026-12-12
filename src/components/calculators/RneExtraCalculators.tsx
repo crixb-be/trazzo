@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { NumberField } from "@/components/ui";
+import { Card, NumberField } from "@/components/ui";
 import { OCCUPANCY_USES, computeOccupancy } from "@/lib/calculators/occupancy";
 import { computeFixtures, type FixtureUse } from "@/lib/calculators/fixtures";
 import { computeDaylight } from "@/lib/calculators/daylight";
+import { DiagramFor } from "@/components/svg-diagrams";
 import { accessibleParking } from "@/lib/calculators/accessible-parking";
 import { CalculatorResult } from "./CalculatorResult";
 import type { RneTool } from "@/lib/calculators/types";
@@ -38,19 +39,55 @@ export function RneExtraCalculators({ tool }: { tool: RneTool }) {
       main = `${r.requiredGlazing.toFixed(2)} m² de iluminación`;
       details = `Apertura efectiva requerida ${r.requiredOpening.toFixed(2)} m² · vidrio: ${r.lightPass ? "alcanza" : "insuficiente"} · ventilación: ${r.ventPass ? "alcanza" : "insuficiente"}`;
     }
-    if (tool === "parking") {
-      main = accessibleParking(parking) + " plazas accesibles";
-      details =
-        "Reserva referencial A.120: 1–20: 1; 21–50: 2; 51–400: 2 por cada 50 o fracción; más de 400: 16 + 1 por cada 100 adicionales o fracción.";
-    }
   } catch (e) {
     error = (e as Error).message;
+  }
+  if (tool === "parking") {
+    const reserve =
+      Number.isSafeInteger(parking) && parking >= 0 ? accessibleParking(parking) : null;
+    return (
+      <div className="calculator-layout">
+        <Card className="calculator-inputs">
+          <div className="eyebrow">Entrada / A.120</div>
+          <h2>Estacionamientos accesibles</h2>
+          <NumberField
+            label="Total de estacionamientos"
+            value={parking}
+            min={0}
+            step={1}
+            onValueChange={(value) => setParking(value ?? NaN)}
+          />
+        </Card>
+        <div className="calculator-visual">
+          <DiagramFor type="parking-stall" params={{ width: 3.7, length: 5, transfer: 1.2 }} />
+          {reserve !== null ? (
+            <CalculatorResult
+              eyebrow="Resultado / A.120-2023"
+              main={reserve === 1 ? "1 plaza accesible" : reserve + " plazas accesibles"}
+              details="Art. 20: hasta 500, reserva el 4 % redondeado hacia arriba. Desde 501, suma a las 20 plazas base una por cada 100 adicionales o fracción."
+              checks={[]}
+              warnings={["Art. 23: plaza individual de 3.70 × 5.00 m y altura libre de 2.10 m."]}
+              copyText={
+                "A.120-2023 · Reserva para " +
+                parking +
+                " estacionamientos: " +
+                reserve +
+                " plaza(s) accesible(s)."
+              }
+            />
+          ) : (
+            <p role="alert" className="warning">
+              Ingresa un número entero de estacionamientos, desde cero.
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
   const titles = {
     aforo: "Aforo por uso",
     sanitarios: "Aparatos sanitarios por uso",
     luz: "Iluminación y ventilación natural",
-    parking: "Estacionamientos accesibles",
   };
   return (
     <section>
@@ -169,13 +206,6 @@ export function RneExtraCalculators({ tool }: { tool: RneTool }) {
             />
           </div>
         </>
-      )}
-      {tool === "parking" && (
-        <NumberField
-          label="Total de estacionamientos"
-          value={parking}
-          onValueChange={(v) => setParking(v ?? NaN)}
-        />
       )}
       {error ? (
         <p role="alert">{error}</p>

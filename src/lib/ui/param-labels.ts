@@ -9,6 +9,7 @@ const PARAMS: Record<string, ParamMeta> = {
   p: { label: "Paso (p)", unit: "m" },
   risers: { label: "Contrapasos", unit: "und" },
   max_risers: { label: "Máx. contrapasos por tramo", unit: "und" },
+  max_steps: { label: "Máx. pasos entre descansos", unit: "und" },
   diameter: { label: "Diámetro de giro", unit: "m" },
   door_factor: { label: "Factor de puerta", unit: "m/pers." },
   stair_factor: { label: "Factor de escalera", unit: "m/pers." },

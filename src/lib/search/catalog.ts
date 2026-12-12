@@ -23,6 +23,11 @@ export const TOOL_CATALOG = [
     "Instalaciones sanitarias y eléctricas · IS.010 / EM.010",
     "hunter unidades gasto cisterna tanque elevado tubería diámetro máxima demanda cuadro de cargas alimentador interruptor termomagnético itm conductor calibre caída de tensión terma cocina electrobomba",
   ],
+  [
+    "sismico",
+    "Sismorresistente · E.030",
+    "cortante basal fuerza sísmica factor de zona suelo periodo tp tl amplificación sísmica coeficiente de reducción r0 ia ip categoría uso e030",
+  ],
   ["pozos", "Pozos de luz"],
   ["evacuacion", "Evacuación"],
   [

@@ -81,8 +81,8 @@ export function StairStep({
       heightMeters={frameHeight}
       scale={scale}
       title="ESCALERA / 2cp+p"
-      normReference="A.010 · Cap. VI"
-      ariaLabel={`Sección de escalera con ${safeRisers} contrapasos${hasLandings ? ` en ${flights.length} tramos` : ""} de ${safeCp.toFixed(3)} m y pasos de ${safeTread.toFixed(2)} m`}
+      normReference="A.010-2021 · art.23.2"
+      ariaLabel={`Sección de escalera con ${safeRisers} contrapasos de ${safeCp.toFixed(3)} m y ${treadCount} pasos de ${safeTread.toFixed(2)} m${hasLandings ? `, en ${flights.length} tramos` : ""}`}
       annotationSpace={hasLandings || heightHighlighted ? 36 : 0}
       notes={[
         `${safeRisers} CONTRAPASOS · ANCHO ${safeWidth.toFixed(2)} m`,

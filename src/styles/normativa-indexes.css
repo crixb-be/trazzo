@@ -1,0 +1,38 @@
+.norm-reference-index,
+.norm-reference-item {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.norm-library-list :is(.norm-reference-index, .norm-reference-item) > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.norm-library-list :is(.norm-reference-index, .norm-reference-item)[open] > summary {
+  background: var(--accent-soft);
+}
+
+.norm-reference-index[open] > summary > span,
+.norm-reference-item[open] > summary > span {
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+
+.norm-reference-content {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.norm-reference-text {
+  margin: 0;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

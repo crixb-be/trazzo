@@ -16,11 +16,14 @@ describe("computeStair", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("splits stairs over 17 risers", () => {
+  it("splits stairs over 17 steps", () => {
+    expect(computeStair({ floorHeight: 3.24, width: 1.2, use: "evacuacion" }).values.flights).toBe(
+      1,
+    );
     const result = computeStair({ floorHeight: 4, width: 1.2, use: "evacuacion" });
     expect(result.values.flights).toBe(2);
     expect(result.values.landings).toBe(1);
-    expect(Math.max(...result.values.risersPerFlight)).toBeLessThanOrEqual(17);
+    expect(Math.max(...result.values.risersPerFlight) - 1).toBeLessThanOrEqual(17);
   });
 
   it("rejects a narrow evacuation stair", () => {

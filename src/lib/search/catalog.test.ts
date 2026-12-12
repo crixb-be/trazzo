@@ -49,6 +49,15 @@ it.each(["unidades hunter", "cisterna tanque elevado", "caida de tension", "maxi
   },
 );
 
+it.each(["cortante basal", "amplificacion sismica", "factor de zona"])(
+  "encuentra la calculadora sismorresistente al buscar %s",
+  (query) => {
+    expect(searchCatalog(query, RNE_CARDS, [], [])).toContainEqual(
+      expect.objectContaining({ href: "/calculadoras?tab=sismico" }),
+    );
+  },
+);
+
 it.each(["bolsas de cemento", "ladrillo pandereta", "varillas de fierro", "pedido de obra"])(
   "encuentra la calculadora de dosificación al buscar %s",
   (query) => {

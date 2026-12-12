@@ -14,6 +14,7 @@ export const CALCULATOR_TABS: Array<{ id: CalculatorTab; label: string }> = [
   { id: "rampas", label: "Rampas" },
   { id: "agua", label: "Dotación de agua" },
   { id: "instalaciones", label: "Instalaciones · IS.010 / EM.010" },
+  { id: "sismico", label: "Sismorresistente · E.030" },
   { id: "pozos", label: "Pozos de luz" },
   { id: "evacuacion", label: "Evacuación" },
   { id: "salud-nts113", label: "Salud · NTS 113" },
@@ -30,6 +31,7 @@ export const CALCULATOR_GROUPS: readonly { label: string; ids: readonly Calculat
   { label: "Circulación", ids: ["escaleras", "rampas", "evacuacion", "aforo", "parking"] },
   { label: "Dotaciones", ids: ["agua", "sanitarios", "luz", "pozos"] },
   { label: "Instalaciones", ids: ["instalaciones"] },
+  { label: "Estructuras", ids: ["sismico"] },
   { label: "Salud, Educación y Comunales", ids: ["salud-nts113", "educacion", "comunales-a090"] },
   {
     label: "Obra",

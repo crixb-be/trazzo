@@ -4,7 +4,8 @@ import { NTS113_CODE } from "@/data/norms/nts113";
 import { isVerifiedSource } from "@/data/rne/verification";
 import { RNE_CARDS, type RneCard } from "@/data/seed-rne";
 
-export type NormGroup = "Arquitectura" | "Estructuras" | "Instalaciones" | "Complementaria";
+export type NormGroup =
+  "Generales" | "Arquitectura" | "Estructuras" | "Instalaciones" | "Complementaria";
 
 export interface OfficialLink {
   label: string;
@@ -44,16 +45,24 @@ const vivienda: OfficialLink = {
 };
 
 const norms = [
+  ["G.010", "Consideraciones Básicas", "Generales", "MVCS"],
+  ["G.020", "Principios Generales", "Generales", "MVCS"],
+  ["G.040", "Definiciones", "Generales", "MVCS"],
   ["A.010", "Condiciones Generales de Diseño", "Arquitectura", "MVCS"],
   ["A.020", "Vivienda", "Arquitectura", "MVCS"],
+  ["A.030", "Hospedaje", "Arquitectura", "MVCS"],
   [A040_CODE, "Educación", "Arquitectura", "MVCS"],
+  ["A.050", "Salud", "Arquitectura", "MVCS"],
+  ["A.060", "Industria", "Arquitectura", "MVCS"],
   ["A.070", "Comercio", "Arquitectura", "MVCS"],
   ["A.080", "Oficinas", "Arquitectura", "MVCS"],
   [A090_CODE, "Servicios Comunales", "Arquitectura", "MVCS"],
   ["A.100", "Recreación y Deportes", "Arquitectura", "MVCS"],
+  ["A.110", "Transportes y Comunicaciones", "Arquitectura", "MVCS"],
   ["A.120", "Accesibilidad Universal en Edificaciones", "Arquitectura", "MVCS"],
   ["A.130", "Requisitos de Seguridad", "Arquitectura", "MVCS"],
   ["E.020", "Cargas", "Estructuras", "MVCS"],
+  ["E.030", "Diseño Sismorresistente", "Estructuras", "MVCS"],
   ["E.060", "Concreto Armado", "Estructuras", "MVCS"],
   ["IS.010", "Instalaciones Sanitarias para Edificaciones", "Instalaciones", "MVCS"],
   [

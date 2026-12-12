@@ -2,3 +2,7 @@ node_modules
 .next
 public/sw*.js
 package-lock.json
+
+# Archivos documentales copiados del contraste 2.7.
+docs/contraste/indice-rne.json
+docs/contraste/inventario.json

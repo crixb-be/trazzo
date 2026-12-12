@@ -6,6 +6,7 @@ import { LIBRARY_PATH, RNE_LIBRARY } from "@/lib/normativa/library";
 import { NormativaLink } from "./NormativaLink";
 import { OfficialSourceLinks } from "./OfficialSourceLinks";
 import { LibraryDocuments } from "./LibraryDocuments";
+import { A130Index, G040Definitions } from "./LibraryReferenceIndexes";
 
 const groups = [...new Set(RNE_LIBRARY.map(({ group }) => group))];
 
@@ -85,6 +86,8 @@ export function NormativaLibrary({
                           <FolderOpen size={16} aria-hidden="true" /> Mis PDF
                         </NormativaLink>
                       </div>
+                      {norm.code === "A.130" && <A130Index />}
+                      {norm.code === "G.040" && <G040Definitions />}
                     </div>
                   </details>
                 </li>
