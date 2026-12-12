@@ -1,7 +1,16 @@
 "use client";
 
 import { projectStatusLabel, projectTypologyLabel } from "@/lib/projects/labels";
-import { Check, Cloud, Download, FileText, HardDrive, Plus, Trash2 } from "@/components/ui/icons";
+import {
+  Check,
+  Cloud,
+  Download,
+  FileText,
+  FileXls,
+  HardDrive,
+  Plus,
+  Trash2,
+} from "@/components/ui/icons";
 import type { jsPDF } from "jspdf";
 
 import Link from "next/link";
@@ -23,6 +32,7 @@ import {
   scheduleNote,
 } from "@/lib/projects/budget-export";
 import { budgetPartida, migrateBudgetItems } from "@/lib/projects/budget-schema";
+import { downloadFile, shareOrDownloadFile } from "@/lib/share/share-file";
 import { chapterFor, computeProjectTotals, shoppingList } from "@/lib/calculators/takeoff";
 import { LoadingState } from "@/components/ui/LoadingState";
 import {
@@ -78,15 +88,6 @@ const emptyDraft: TakeoffDraft = {
   unitPricePen: MATERIALS[0]?.ref_price_pen ?? 0,
 };
 
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 const projectTabs = [
   ["resumen", "Resumen y etapas", "Resumen"],
   ["metrados", "Metrados y presupuesto", "Presupuesto"],
@@ -124,6 +125,7 @@ export function MetradosWorkspace() {
   const [paywall, setPaywall] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
+  const [exportingMetrado, setExportingMetrado] = useState(false);
   const { plan } = useCurrentPlan();
 
   const activeProject =
@@ -399,7 +401,7 @@ export function MetradosWorkspace() {
       takeoffHeader,
       ...takeoffRows,
     ]);
-    download(
+    downloadFile(
       new Blob([content], { type: "text/csv;charset=utf-8" }),
       activeProject.name.replaceAll(" ", "-").toLowerCase() + "-metrados.csv",
     );
@@ -410,7 +412,7 @@ export function MetradosWorkspace() {
     setExportingExcel(true);
     try {
       const xlsx = await buildBudgetExcel(budgetResult);
-      download(
+      downloadFile(
         new Blob([xlsx], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }),
@@ -420,6 +422,35 @@ export function MetradosWorkspace() {
       toast("No se pudo exportar el presupuesto a Excel.", "error");
     } finally {
       setExportingExcel(false);
+    }
+  }
+
+  async function exportMetrado(): Promise<void> {
+    if (!activeProject || !takeoffs.length || exportingMetrado) return;
+    setExportingMetrado(true);
+    try {
+      const { buildMetradoExcel, buildMetradoSheetModel, metradoFileName } =
+        await import("@/lib/projects/metrado-export");
+      const bytes = await buildMetradoExcel(
+        buildMetradoSheetModel({
+          project: activeProject,
+          takeoffs,
+          materials: catalog,
+          date: new Date(),
+        }),
+      );
+      const outcome = await shareOrDownloadFile(
+        new Blob([bytes], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+        metradoFileName(activeProject.name),
+        "Hoja de metrados",
+      );
+      if (outcome !== "cancelled") toast("Hoja de metrados lista.");
+    } catch {
+      toast("No se pudo exportar la hoja de metrados.", "error");
+    } finally {
+      setExportingMetrado(false);
     }
   }
 
@@ -705,7 +736,17 @@ export function MetradosWorkspace() {
                     onClick={() => void exportExcel()}
                   >
                     <Download size={14} aria-hidden="true" />{" "}
-                    {exportingExcel ? "Exportando…" : "Excel"}
+                    {exportingExcel ? "Exportando…" : "Presupuesto Excel"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!takeoffs.length || exportingMetrado}
+                    title={!takeoffs.length ? "Agrega partidas para exportar" : undefined}
+                    aria-describedby={!takeoffs.length ? "project-export-hint" : undefined}
+                    onClick={() => void exportMetrado()}
+                  >
+                    <FileXls size={14} aria-hidden="true" />
+                    {exportingMetrado ? "Exportando…" : "Exportar Excel"}
                   </Button>
                   {!takeoffs.length && (
                     <small className="muted" id="project-export-hint">

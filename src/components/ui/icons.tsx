@@ -43,6 +43,7 @@ import {
   Eye as PhEye,
   FileArrowUp,
   FileText as PhFileText,
+  FileXls as PhFileXls,
   FloppyDisk,
   FolderOpen as PhFolderOpen,
   FolderPlus as PhFolderPlus,
@@ -139,6 +140,7 @@ export const ExternalLink = icon(ArrowSquareOut, "ExternalLink");
 export const Eye = icon(PhEye, "Eye");
 export const FileText = icon(PhFileText, "FileText");
 export const FileUp = icon(FileArrowUp, "FileUp");
+export const FileXls = icon(PhFileXls, "FileXls");
 export const FolderOpen = icon(PhFolderOpen, "FolderOpen");
 export const FolderPlus = icon(PhFolderPlus, "FolderPlus");
 export const Footprints = icon(PhFootprints, "Footprints");

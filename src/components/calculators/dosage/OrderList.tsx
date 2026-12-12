@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, Input, confirmDialog, toast } from "@/components/ui";
 import { ExternalLink, Trash2 } from "@/components/ui/icons";
@@ -11,6 +12,11 @@ import {
   type ConsolidatedLine,
   type DosageState,
 } from "@/lib/calculators/dosage";
+import { MATERIALS } from "@/data/seed-rne";
+import { orderItemTakeoffs } from "@/lib/calculators/dosage/metrado";
+import { db } from "@/lib/offline/db";
+import { useProjects } from "@/lib/offline/hooks";
+import { saveTakeoff } from "@/lib/offline/repositories";
 import { CopyResultButton } from "../CalculatorResult";
 
 function OrderTable({ materials }: { materials: ConsolidatedLine[] }) {
@@ -49,6 +55,99 @@ function OrderTable({ materials }: { materials: ConsolidatedLine[] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function SendOrderToMetrado({ id, items }: { id: string; items: DosageState["order"]["items"] }) {
+  const projects = useProjects();
+  const [projectId, setProjectId] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
+  const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
+  const project = projects?.find(({ id }) => id === projectId);
+  const signature = JSON.stringify([projectId, items]);
+  const alreadySent = sent.has(signature);
+
+  async function send() {
+    const localDb = db;
+    if (!localDb || !project || sending || alreadySent) return;
+    setSending(true);
+    setNotice(undefined);
+    try {
+      const rows = orderItemTakeoffs(items, MATERIALS);
+      if (!rows.length) {
+        setNotice({ text: "El pedido no tiene materiales para enviar.", error: true });
+        return;
+      }
+      const projectName = await localDb.transaction(
+        "rw",
+        [localDb.projects, localDb.takeoffs, localDb.outbox],
+        async () => {
+          const current = await localDb.projects.get(project.id);
+          if (!current) throw new Error("El proyecto no existe.");
+          for (const row of rows) await saveTakeoff({ ...row, projectId: current.id });
+          return current.name;
+        },
+      );
+      setSent((previous) => new Set(previous).add(signature));
+      setNotice({ text: `Partidas enviadas a «${projectName}». Revisa precios en Metrados.` });
+    } catch {
+      setNotice({
+        text: "No se pudieron enviar las partidas. Verifica el catálogo y que el proyecto exista.",
+        error: true,
+      });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="dos-metrado">
+      <div className="dos-metrado-actions">
+        {!projects ? (
+          <p className="small muted">Cargando proyectos…</p>
+        ) : projects.length === 0 ? (
+          <Link href="/metrados">Crear proyecto</Link>
+        ) : (
+          <div className="field dos-metrado-project">
+            <label htmlFor={id}>Proyecto</label>
+            <select
+              id={id}
+              className="select"
+              value={project?.id ?? ""}
+              disabled={sending}
+              onChange={(event) => {
+                setProjectId(event.target.value);
+                setNotice(undefined);
+              }}
+            >
+              <option value="">Selecciona un proyecto</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <Button
+          type="button"
+          variant="primary"
+          disabled={sending || !project || alreadySent}
+          onClick={() => void send()}
+        >
+          <ExternalLink size={16} aria-hidden="true" />
+          {sending ? "Enviando…" : "Enviar a metrado"}
+        </Button>
+      </div>
+      <p className="small muted">
+        Se envían cemento, agregados, ladrillo y acero con desperdicio incluido; el agua no se
+        envía.
+      </p>
+      <p className={notice?.error ? "small field-error" : "small"} role="status">
+        {notice?.text ?? (alreadySent ? "Estas partidas ya se enviaron a este proyecto." : "")}
+      </p>
     </div>
   );
 }
@@ -157,6 +256,7 @@ export function OrderList({
           Vaciar lista
         </Button>
       </div>
+      {items.length > 0 && <SendOrderToMetrado id={id + "-proyecto"} items={items} />}
     </Card>
   );
 }
