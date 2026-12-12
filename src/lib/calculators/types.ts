@@ -13,6 +13,7 @@ export type CalculatorTab =
   | "rampas"
   | "agua"
   | "instalaciones"
+  | "sismico"
   | "pozos"
   | "evacuacion"
   | "salud-nts113"

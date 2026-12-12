@@ -6,7 +6,8 @@ describe("normative card calculator links", () => {
   it.each([
     ["escaleras", "escalera-paso-contrapaso", "A.010"],
     ["rampas", "rampa-pendiente-maxima", "A.120"],
-    ["pozos", "pozo-luz-ambientes-habitables", "A.010"],
+    ["pozos", "pozo-luz-ambientes-habitables", "A.020"],
+    ["sismico", "consulta-e030", "E.030"],
     ["parking", "estacionamiento-accesible", "A.120"],
     ["evacuacion", "ancho-evacuacion-por-ocupante", "A.130"],
     ["agua", "dotacion-agua-vivienda", "IS.010"],

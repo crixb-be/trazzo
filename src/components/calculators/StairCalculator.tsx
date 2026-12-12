@@ -4,10 +4,24 @@ import { useState } from "react";
 import { DoorOpen } from "@/components/ui/icons";
 import { Card, NumberField, Select } from "@/components/ui";
 import { StairStep } from "@/components/svg-diagrams/StairStep";
-import { computeStair } from "@/lib/calculators/stairs";
+import { computeStair, type StairInput } from "@/lib/calculators/stairs";
 import { CalculatorResult } from "./CalculatorResult";
 
+const activities = [
+  { value: "vivienda", label: "Vivienda" },
+  { value: "industria", label: "Industria" },
+  { value: "oficinas", label: "Oficinas" },
+  { value: "hospedaje", label: "Hospedaje" },
+  { value: "comercio", label: "Comercio" },
+  { value: "servicios", label: "Servicios comunales" },
+  { value: "salud", label: "Salud" },
+  { value: "educacion", label: "Educación" },
+  { value: "transporte", label: "Transporte" },
+  { value: "recreacion", label: "Recreación" },
+] as const;
+
 export function StairCalculator() {
+  const [activity, setActivity] = useState<NonNullable<StairInput["activity"]>>("vivienda");
   const [floorHeight, setFloorHeight] = useState(2.7);
   const [width, setWidth] = useState(0.9);
   const [preferredTread, setPreferredTread] = useState<number | null>(null);
@@ -15,6 +29,7 @@ export function StairCalculator() {
   const [use, setUse] = useState<"vivienda" | "evacuacion">("vivienda");
   const result = computeStair({
     floorHeight,
+    activity,
     width,
     preferredTread: preferredTread ?? undefined,
     use,
@@ -26,9 +41,16 @@ export function StairCalculator() {
         <div className="eyebrow">Entrada / A.010</div>
         <h2>Escalera cómoda y verificable</h2>
         <p className="muted small">
-          Unidades en metros. El tramo se divide automáticamente cuando supera 17 contrapasos.
+          Unidades en metros. El tramo se divide automáticamente cuando supera 17 pasos.
         </p>
         <div className="field-grid">
+          <Select
+            className="select-wide"
+            label="Actividad para el paso mínimo"
+            value={activity}
+            onChange={(event) => setActivity(event.target.value as typeof activity)}
+            options={[...activities]}
+          />
           <NumberField
             label="Altura piso a piso"
             unit="m"
@@ -50,7 +72,7 @@ export function StairCalculator() {
           <NumberField
             label="Paso / Huella (p)"
             unit="m"
-            hint="Profundidad donde pisa el pie, mín. 0.25 m"
+            hint="El mínimo depende de la actividad (A.010, art. 23.2.b)."
             value={preferredTread}
             min={0}
             onFocus={() => setActiveField("tread")}
@@ -58,18 +80,21 @@ export function StairCalculator() {
             onValueChange={setPreferredTread}
           />
           <Select
-            label="Uso"
+            label="Tipo de escalera"
             className="select-wide"
             value={use}
             onChange={(event) => setUse(event.target.value as "vivienda" | "evacuacion")}
             options={[
-              { value: "vivienda", label: "Vivienda · 0.90 m" },
+              {
+                value: "vivienda",
+                label: activity === "vivienda" ? "General · 0.90 m" : "General · 1.20 m",
+              },
               { value: "evacuacion", label: "Evacuación · 1.20 m" },
             ]}
           />
         </div>
         <div className="input-note">
-          <DoorOpen size={15} /> El paso sugerido mantiene la regla de Blondel.
+          <DoorOpen size={15} /> El paso sugerido usa la regla de Blondel como criterio de diseño.
         </div>
       </Card>
       <div className="calculator-visual">

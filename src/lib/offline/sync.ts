@@ -15,6 +15,7 @@ import {
   type SiteLog,
   type TrazzoDB,
 } from "./db";
+import { documentedCatalog } from "./documented-catalog";
 import {
   clientToRow,
   rowToClient,
@@ -600,7 +601,7 @@ async function syncCatalogue(local: TrazzoDB, client: Client) {
       .or(canUseProCards(plan) ? "is_pro.eq.false,is_pro.eq.true" : "is_pro.eq.false"),
     client.from("materials_catalog").select("*"),
   ]);
-  if (cards.data?.length) await local.rneCards.bulkPut(cards.data);
+  if (cards.data?.length) await local.rneCards.bulkPut(documentedCatalog(cards.data));
   if (materials.data?.length) await local.materials.bulkPut(materials.data);
 }
 

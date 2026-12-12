@@ -10,7 +10,19 @@ describe("Biblioteca normativa", () => {
     for (const { norm_code } of RNE_CARDS) {
       expect(codes.has(norm_code), norm_code).toBe(true);
     }
-    expect(getLibraryNorm("A.100")?.cardCount).toBe(0);
+    expect(getLibraryNorm("A.100")?.cardCount).toBe(1);
+  });
+
+  it("incluye las normas de consulta en sus grupos", () => {
+    expect(RNE_LIBRARY.slice(0, 3).map(({ code, group }) => [code, group])).toEqual([
+      ["G.010", "Generales"],
+      ["G.020", "Generales"],
+      ["G.040", "Generales"],
+    ]);
+    for (const code of ["A.030", "A.050", "A.060", "A.110"]) {
+      expect(getLibraryNorm(code)).toMatchObject({ group: "Arquitectura", cardCount: 1 });
+    }
+    expect(getLibraryNorm("E.030")).toMatchObject({ group: "Estructuras", cardCount: 1 });
   });
 
   it("cuenta las fichas y toma las resoluciones de su evidencia", () => {
@@ -26,7 +38,7 @@ describe("Biblioteca normativa", () => {
       if (resolutions.length) expect(resolutions).toContain(norm.latestResolution);
       else expect(norm.latestResolution).toBeNull();
     }
-    expect(getLibraryNorm("A.020")?.latestResolution).toBeNull();
+    expect(getLibraryNorm("A.020")?.latestResolution).toBe("RM 188-2021-VIVIENDA");
     expect(getLibraryNorm("IS.010")?.latestResolution).toContain("0107-2025-VIVIENDA");
   });
 

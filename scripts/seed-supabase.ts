@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RNE_CARDS, MATERIALS } from "@/data/seed-rne";
+import { catalogRow } from "@/lib/offline/documented-catalog";
 
 // Wrapped in main(): tsx compiles these scripts as CommonJS, where top-level await fails.
 async function main(): Promise<void> {
@@ -16,7 +17,7 @@ async function main(): Promise<void> {
   // default instead of null; a bulk upsert otherwise fills missing keys with null.
   const { error: cardsError } = await client
     .from("rne_cards")
-    .upsert(RNE_CARDS, { onConflict: "slug", defaultToNull: false });
+    .upsert(RNE_CARDS.map(catalogRow), { onConflict: "slug", defaultToNull: false });
   if (cardsError) throw cardsError;
   const { error: materialsError } = await client
     .from("materials_catalog")

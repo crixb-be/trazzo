@@ -47,15 +47,7 @@ const withSerwist = withSerwistInit({
   additionalPrecacheEntries: [
     ...APP_ROUTES,
     ...cardRoutes,
-    ...[
-      "vivienda-programa-a020",
-      "comercio-aforo-a070",
-      "oficinas-aforo-a080",
-      "seguridad-rutas-a130",
-      "sanitarios-dotacion-is010",
-      "estructuras-cargas-e020",
-      "estructuras-concreto-e060",
-    ].map((slug) => "/normativa/" + slug),
+    ...["estructuras-cargas-e020", "estructuras-concreto-e060"].map((slug) => "/normativa/" + slug),
   ].map((url) => ({ url, revision })),
 });
 

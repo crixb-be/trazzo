@@ -5,6 +5,7 @@ import { EvacuationCalculator } from "./EvacuationCalculator";
 import { LightWellCalculator } from "./LightWellCalculator";
 import { RampCalculator } from "./RampCalculator";
 import { StairCalculator } from "./StairCalculator";
+import { SeismicCalculator } from "./SeismicCalculator";
 import { A090_LEGAL_NOTE } from "@/data/norms/a090";
 import { A040_LEGAL_NOTE, MINEDU208_LEGAL_NOTE } from "@/data/norms/education";
 import { NTS113_LEGAL_NOTE } from "@/data/norms/nts113";
@@ -63,6 +64,7 @@ export function CalculatorWorkspace() {
         {activeTab === "agua" && <WaterCalculator />}
         {activeTab === "instalaciones" && <InstallationsCalculator />}
         {activeTab === "dosificacion" && <DosageCalculator />}
+        {activeTab === "sismico" && <SeismicCalculator />}
         {activeTab === "pozos" && <LightWellCalculator />}
         {activeTab === "evacuacion" && <EvacuationCalculator />}
         {activeTab === "salud-nts113" && <HealthNts113Calculator />}

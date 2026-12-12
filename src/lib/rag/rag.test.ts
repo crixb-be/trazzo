@@ -44,13 +44,13 @@ describe("local RAG", () => {
 
   it("shows an already formatted slope in related answers without repeating its decimal value", () => {
     const primary = retrieveLocal("medida de puerta", "extractive")[0];
-    const ramp = RNE_CARDS.find(({ unit }) => unit === "12% máximo según desnivel")!;
+    const ramp = RNE_CARDS.find(({ slug }) => slug === "rampa-pendiente-maxima")!;
     const answer = buildLocalAnswer("rampa", [
       primary,
       { ...primary, slug: ramp.slug, card: ramp, citation: citationForCard(ramp) },
     ]);
-    expect(answer).toContain("(12% máximo según desnivel)");
-    expect(answer).not.toContain("0.12 12%");
+    expect(answer).toContain("(10 % hasta 0.30 m)");
+    expect(answer).not.toContain("10 10 %");
   });
 
   it("puts the technical terms and exact citations in the system prompt", () => {
@@ -62,8 +62,10 @@ describe("local RAG", () => {
 });
 
 describe("card-specific citations", () => {
-  it("links each A.120 Art. 9 citation to its own card", () => {
-    const shared = RNE_CARDS.filter((card) => card.article.startsWith("Art. 9"));
+  it("links each shared A.130 Arts. 22–24 citation to its own card", () => {
+    const shared = RNE_CARDS.filter(
+      ({ norm_code, article }) => norm_code === "A.130" && article === "Arts. 22–24",
+    );
     expect(shared.length).toBeGreaterThan(1);
     for (const card of shared) {
       const [segment] = parseCitations(citationForCard(card));

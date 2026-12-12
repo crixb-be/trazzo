@@ -16,10 +16,10 @@ describe("normative body blocks", () => {
     expect(isSummaryRedundant(card.summary, card.body.split("\n")[0])).toBe(false);
   });
 
-  it("keeps the ramp text as a paragraph and hides its repeated summary", () => {
+  it("keeps the ramp text as a paragraph and retains its distinct summary", () => {
     const card = RNE_CARDS.find(({ slug }) => slug === "rampa-ancho-descanso")!;
     expect(parseBodyBlocks(card.body)).toEqual([{ kind: "paragraph", text: card.body }]);
-    expect(isSummaryRedundant(card.summary, card.body)).toBe(true);
+    expect(isSummaryRedundant(card.summary, card.body)).toBe(false);
   });
 
   it("separates tables at blank lines and preserves unmatched lines", () => {

@@ -27,7 +27,7 @@ it("iluminación distingue vidrio de apertura efectiva", () => {
 });
 it("reserva accesible en cada frontera", () => {
   expect([0, 1, 20, 21, 50, 51, 400, 401, 500, 501].map(accessibleParking)).toEqual([
-    0, 1, 1, 2, 2, 4, 16, 17, 17, 18,
+    0, 1, 1, 1, 2, 3, 16, 17, 20, 21,
   ]);
   expect(() => accessibleParking(-1)).toThrow();
   expect(() => accessibleParking(2.5)).toThrow();
