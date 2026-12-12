@@ -27,7 +27,13 @@ export const TOOL_CATALOG = [
   ["evacuacion", "Evacuación"],
   [
     "materiales",
-    "Materiales concreto ladrillo tarrajeo contrapiso cerámico porcelanato pintura acero losa",
+    "Acabados y presupuesto",
+    "contrapiso cerámico porcelanato pintura losa aligerada ladrillo de techo pegamento precios presupuesto enviar a metrado",
+  ],
+  [
+    "dosificacion",
+    "Dosificación y materiales en obra",
+    "concreto f'c bolsas cemento arena gruesa arena fina piedra chancada agua mortero tarrajeo asentado ladrillo king kong pandereta caravista aparejo soga cabeza canto junta acero corrugado varillas fierro peso pedido de obra lista proveedor desperdicio merma",
   ],
   ["utilidades", "Utilidades conversor unidades pendientes área terreno escala pulgadas"],
   ["cabida", "Cabida de terreno"],

@@ -1,0 +1,315 @@
+.upd-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.upd-banner {
+  position: fixed;
+  z-index: 49;
+  inset: calc(64px + env(safe-area-inset-top, 0px) + var(--space-2))
+    max(var(--space-3), env(safe-area-inset-right, 0px)) auto
+    max(var(--space-3), env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-3));
+  margin-inline: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--card-shadow-hover);
+  font-size: var(--text-md);
+  line-height: 1.3;
+  animation: upd-enter 180ms ease-out both;
+}
+
+.upd-banner-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.upd-banner strong {
+  padding-inline-end: var(--space-1);
+}
+
+.upd-banner .btn {
+  flex: none;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-pill);
+}
+
+.upd-banner .upd-banner-dismiss {
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0;
+  color: var(--muted);
+}
+
+.upd-banner .upd-banner-dismiss:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .upd-banner {
+    top: calc(60px + env(safe-area-inset-top, 0px) + var(--space-2));
+    width: auto;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app-shell:has(.upd-banner) .upd-section {
+    scroll-margin-top: 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .upd-banner {
+    inset: auto calc(env(safe-area-inset-right, 0px) + var(--space-5))
+      calc(env(safe-area-inset-bottom, 0px) + var(--space-5)) auto;
+    /* The calculator result bar only floats below this breakpoint. */
+    max-width: 440px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1399px) {
+  /* A toast occupies the center 460px. Keep the notice to its right. */
+  .app-shell:has(.toast-region:not(:empty)) .upd-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    max-width: calc(50vw - 230px - 2 * var(--space-5));
+    border-radius: var(--radius-pill);
+    padding: var(--space-3);
+  }
+
+  .app-shell:has(.toast-region:not(:empty)) .upd-banner .btn-primary {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+
+@keyframes upd-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.upd-release-meta,
+.upd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.upd-release-meta time,
+.upd-release-title time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.upd-release-meta .badge,
+.upd-release-heading > .badge {
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.upd-modal {
+  width: min(100%, 530px);
+  max-width: 530px;
+  max-height: calc(
+    100dvh - 40px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  overflow-y: auto;
+  padding: clamp(var(--space-4), 5vw, 28px);
+}
+
+.upd-modal h2 {
+  margin: 0 0 var(--space-3);
+  font-size: calc(22px * var(--font-scale));
+  line-height: 1.2;
+}
+
+.upd-modal h3 {
+  margin-block: var(--space-4) var(--space-1);
+  font-size: calc(17px * var(--font-scale));
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.upd-highlights,
+.upd-older {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+  font-size: var(--text-md);
+}
+
+.upd-highlights li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.upd-older {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.upd-modal-actions {
+  margin-top: var(--space-5);
+}
+
+.upd-modal-actions .btn,
+.upd-status .btn {
+  border-radius: var(--radius-pill);
+}
+
+.upd-status,
+.upd-release {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.upd-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  background: var(--surface-2);
+}
+
+.upd-status-info,
+.upd-history,
+.upd-release-body,
+.upd-change-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.upd-status-message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.upd-status-message svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.upd-check-icon,
+.upd-spin {
+  display: inline-flex;
+}
+
+.upd-spin {
+  animation: upd-spin 850ms linear infinite;
+}
+
+@keyframes upd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.upd-history {
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.upd-release-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: calc(var(--radius-md) - 1px);
+  cursor: pointer;
+  list-style: none;
+}
+
+.upd-release-heading::-webkit-details-marker {
+  display: none;
+}
+
+.upd-release-heading:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.upd-release-title {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-field);
+  line-height: 1.35;
+}
+
+.upd-disclosure-icon {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.upd-release[open] > .upd-release-heading {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--accent-soft);
+}
+
+.upd-release[open] .upd-disclosure-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .upd-release-heading:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.upd-release-body {
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.upd-change-group ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--text);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  list-style: disc;
+}
+
+.upd-change-group li::marker {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upd-banner,
+  .upd-spin {
+    animation: none;
+  }
+}

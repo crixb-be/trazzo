@@ -54,7 +54,7 @@ export interface Material {
   notes: string;
 }
 
-export const SEED_VERSION = 10;
+export const SEED_VERSION = 11;
 
 const LEGAL_NOTE =
   "Valores referenciales según la edición indicada del RNE. Verifica la versión vigente publicada por el MVCS antes de usar en expedientes.";
@@ -566,6 +566,16 @@ export const MATERIALS: Material[] = [
     notes: "35 und por m² de tabique; la merma cubre cortes y roturas habituales.",
   },
   {
+    code: "ladrillo-caravista",
+    name: "Ladrillo caravista",
+    category: "Albañilería",
+    unit: "und",
+    yield_factor: 37,
+    default_waste_pct: 7,
+    ref_price_pen: 1.8,
+    notes: "Precio referencial por unidad; confirma la cotización local.",
+  },
+  {
     code: "ladrillo-techo-15",
     name: "Ladrillo de techo 15 cm",
     category: "Albañilería",
@@ -574,6 +584,17 @@ export const MATERIALS: Material[] = [
     default_waste_pct: 5,
     ref_price_pen: 4.5,
     notes: "8.33 und por m² de losa aligerada; coordinar con viguetas y modulación real.",
+  },
+  {
+    code: "acero-1-4",
+    name: "Acero corrugado 1/4 pulgada",
+    category: "Acero",
+    unit: "varilla",
+    yield_factor: 1,
+    default_waste_pct: 5,
+    ref_price_pen: 10.8,
+    notes:
+      "Precio por varilla de 9 m (2.25 kg a S/ 4.80 por kg, referencial); la compra se redondea a varillas completas.",
   },
   {
     code: "acero-3-8",
@@ -607,6 +628,28 @@ export const MATERIALS: Material[] = [
     ref_price_pen: 67.06,
     notes:
       "Precio por varilla de 9 m (13.97 kg a S/ 4.80 por kg, referencial); la compra se redondea a varillas completas.",
+  },
+  {
+    code: "acero-3-4",
+    name: "Acero corrugado 3/4 pulgada",
+    category: "Acero",
+    unit: "varilla",
+    yield_factor: 1,
+    default_waste_pct: 5,
+    ref_price_pen: 96.77,
+    notes:
+      "Precio por varilla de 9 m (20.16 kg a S/ 4.80 por kg, referencial); la compra se redondea a varillas completas.",
+  },
+  {
+    code: "acero-1",
+    name: "Acero corrugado 1 pulgada",
+    category: "Acero",
+    unit: "varilla",
+    yield_factor: 1,
+    default_waste_pct: 5,
+    ref_price_pen: 171.5,
+    notes:
+      "Precio por varilla de 9 m (35.73 kg a S/ 4.80 por kg, referencial); la compra se redondea a varillas completas.",
   },
   {
     code: "alambre-negro-16",

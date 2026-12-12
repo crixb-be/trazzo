@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { Onboarding } from "@/components/onboarding/Onboarding";
 import { WelcomeGuide } from "@/components/onboarding/WelcomeGuide";
 import { FeedbackHost } from "@/components/ui/Feedback";
+import { UpdateBanner } from "@/components/updates/UpdateBanner";
+import { WhatsNewModal } from "@/components/updates/WhatsNewModal";
 
 import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
@@ -22,6 +24,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <BottomNav />
       <FeedbackHost />
+      <UpdateBanner />
+      <WhatsNewModal />
       <Onboarding />
     </div>
   );
