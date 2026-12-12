@@ -38,6 +38,20 @@ function baseQuantity(input: TakeoffLineInput): number {
   return input.quantity ?? 0;
 }
 
+export function roundsUpTakeoffUnit(unit: TakeoffUnit): boolean {
+  return ["bls", "und", "varilla"].includes(unit);
+}
+
+export function takeoffTotal(
+  quantity: number,
+  yieldFactor: number,
+  wastePct: number,
+  unit: TakeoffUnit,
+): number {
+  const rawTotal = quantity * yieldFactor * (1 + wastePct / 100);
+  return roundsUpTakeoffUnit(unit) ? Math.ceil(rawTotal) : rawTotal;
+}
+
 function zeroValues(input: TakeoffLineInput): TakeoffLineValues {
   return {
     materialCode: input.materialCode,
@@ -68,8 +82,7 @@ export function computeTakeoffLine(input: TakeoffLineInput): CalcResult<TakeoffL
   }
 
   const quantity = baseQuantity(input);
-  const rawTotal = quantity * input.yieldFactor * (1 + input.wastePct / 100);
-  const total = ["bls", "und", "varilla"].includes(input.unit) ? Math.ceil(rawTotal) : rawTotal;
+  const total = takeoffTotal(quantity, input.yieldFactor, input.wastePct, input.unit);
   const values: TakeoffLineValues = {
     materialCode: input.materialCode,
     unit: input.unit,
