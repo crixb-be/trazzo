@@ -11,6 +11,7 @@ export type CalculatorTab =
   | "escaleras"
   | "rampas"
   | "agua"
+  | "instalaciones"
   | "pozos"
   | "evacuacion"
   | "salud-nts113"

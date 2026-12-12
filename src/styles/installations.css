@@ -1,0 +1,319 @@
+/* Calculadora de instalaciones sanitarias y eléctricas. */
+.inst-calculator,
+.inst-toolbar,
+.inst-summary {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.inst-toolbar {
+  margin-bottom: var(--space-1);
+}
+
+.inst-storage-status,
+.inst-load-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inst-storage-status {
+  justify-content: flex-end;
+}
+
+.inst-storage-status p,
+.inst-section p,
+.inst-summary p {
+  margin: 0;
+}
+
+.inst-tabs {
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.inst-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-1);
+}
+
+.inst-tabs svg,
+.inst-load-chips svg {
+  flex: none;
+}
+
+.inst-calculator .segmented button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.inst-layout,
+.inst-layout > .calculator-inputs,
+.inst-layout > .calculator-visual {
+  min-width: 0;
+}
+
+.inst-inputs,
+.inst-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.inst-inputs {
+  gap: var(--space-5);
+}
+
+.inst-section + .inst-section {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-4);
+}
+
+.inst-section > h2.eyebrow,
+.inst-summary > h2.eyebrow {
+  margin: 0;
+}
+
+.inst-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.inst-inputs :is(.field, .number-field, .input, .select) {
+  min-width: 0;
+}
+
+.inst-use {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.inst-fixtures,
+.inst-loads {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inst-fixture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--border);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.inst-fixture .badge {
+  white-space: nowrap;
+}
+
+.inst-counter {
+  display: grid;
+  grid-template-columns: auto minmax(2ch, auto) auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inst-counter output {
+  font-family: var(--font-numeric);
+  text-align: center;
+  max-width: 6ch;
+  overflow-wrap: anywhere;
+}
+
+.inst-calculator .inst-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+}
+
+.inst-load {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.inst-load-type {
+  grid-column: 1 / -1;
+}
+
+.inst-load-chips .chip {
+  gap: var(--space-1);
+}
+
+.inst-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.inst-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+.inst-metrics dt,
+.inst-metrics .inst-metric-note {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+
+.inst-metrics dd,
+.inst-description {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.inst-load-table-wrap {
+  min-width: 0;
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.inst-load-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.inst-load-table :is(th, td) {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.inst-load-table th small {
+  display: block;
+  margin-top: var(--space-1);
+  font-weight: 400;
+}
+
+.inst-load-table td strong {
+  font-family: var(--font-numeric);
+  font-weight: 500;
+}
+
+.inst-load-table td > span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.inst-load-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.inst-load-table :is(tbody, tfoot) {
+  display: block;
+}
+
+.inst-load-table tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.inst-load-table tbody th,
+.inst-load-table tfoot th {
+  grid-column: 1 / -1;
+}
+
+.inst-load-table tfoot tr {
+  border-block-end: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@container (min-width: 29rem) {
+  .inst-load-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .inst-load-table tbody {
+    display: table-row-group;
+  }
+
+  .inst-load-table tfoot {
+    display: table-footer-group;
+  }
+
+  .inst-load-table tr {
+    display: table-row;
+  }
+
+  .inst-load-table :is(th, td) {
+    padding: var(--space-2);
+  }
+
+  .inst-load-table :is(th, td):not(:first-child) {
+    text-align: right;
+  }
+
+  .inst-load-table td > span {
+    display: none;
+  }
+}
+
+@media (min-width: 700px) {
+  .inst-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .inst-tabs button {
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (max-width: 420px) {
+  .inst-layout .inst-inputs,
+  .inst-layout .inst-summary {
+    padding: var(--space-3);
+  }
+}

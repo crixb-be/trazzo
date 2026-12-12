@@ -40,6 +40,15 @@ it("abre la norma de la Biblioteca por código o título", () => {
   );
 });
 
+it.each(["unidades hunter", "cisterna tanque elevado", "caida de tension", "maxima demanda"])(
+  "encuentra la calculadora de instalaciones al buscar %s",
+  (query) => {
+    expect(searchCatalog(query, RNE_CARDS, [], [])).toContainEqual(
+      expect.objectContaining({ href: "/calculadoras?tab=instalaciones" }),
+    );
+  },
+);
+
 it("encuentra clientes por nombre o documento y abre la agenda filtrada", () => {
   const clients = [{ id: "cliente-1", name: "Lucía Ríos", document: "01234567" }];
   for (const query of ["lucia rios", "01234567"]) {

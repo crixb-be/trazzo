@@ -11,7 +11,13 @@ import { cardForCalculator } from "@/lib/normativa/calculator-links";
 import { calculatorSheet } from "@/lib/share/result-sheet";
 import { CalculatorTabContext } from "./CalculatorTabContext";
 
-export function CopyResultButton({ text }: { text: string }) {
+export function CopyResultButton({
+  text,
+  copyLabel = "Copiar resultado",
+}: {
+  text: string;
+  copyLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const reset = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(reset.current), []);
@@ -48,7 +54,7 @@ export function CopyResultButton({ text }: { text: string }) {
   return (
     <Button size="sm" onClick={() => void copy()}>
       {copied ? <Check size={14} /> : <Copy size={14} />}
-      {copied ? "Copiado" : "Copiar resultado"}
+      {copied ? "Copiado" : copyLabel}
     </Button>
   );
 }
@@ -60,6 +66,7 @@ export function CalculatorResult({
   checks,
   warnings,
   copyText,
+  copyLabel,
   disclaimer,
 }: {
   eyebrow: string;
@@ -68,6 +75,7 @@ export function CalculatorResult({
   checks: CalcCheck[];
   warnings: string[];
   copyText: string;
+  copyLabel?: string;
   disclaimer?: string;
 }) {
   const tab = useContext(CalculatorTabContext);
@@ -122,7 +130,7 @@ export function CalculatorResult({
               <BookOpen size={14} aria-hidden="true" /> Ver ficha {card.normCode}
             </Link>
           )}
-          <CopyResultButton text={copyText} />
+          <CopyResultButton text={copyText} copyLabel={copyLabel} />
           <SaveToProject sheet={sheet} />
           <ShareResult sheet={sheet} diagramScope=".calculator-visual" />
         </div>
