@@ -30,6 +30,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Dosifica concreto y mortero, y calcula ladrillos y varillas.",
       "Copia o comparte la lista de pedido con el proveedor o el maestro de obra.",
       "Retoma tus cálculos guardados en el dispositivo cuando estés sin señal.",
+      "Envía el pedido de Dosificación a Metrados y exporta la hoja de metrados a Excel.",
     ],
     changes: [
       {
@@ -47,6 +48,14 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       {
         kind: "nuevo",
         text: "La Lista de pedido de obra suma las partidas y te permite copiar o compartir el pedido con el proveedor o el maestro de obra.",
+      },
+      {
+        kind: "nuevo",
+        text: "Envía las partidas de la Lista de pedido de Dosificación a un proyecto de Metrados, con el desperdicio incluido y sin duplicar envíos.",
+      },
+      {
+        kind: "nuevo",
+        text: "Exporta Metrados a Excel (.xlsx). La hoja sigue el formato peruano (N.º de veces, largo, ancho, alto, parcial y total) con fórmulas reales, y se descarga o se comparte sin conexión. El Excel de presupuesto ahora se llama «Presupuesto Excel».",
       },
       {
         kind: "mejora",
