@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "@/components/ui/icons";
 import { Button, Card } from "@/components/ui";
 import { UsageProfileSettings } from "@/components/ui/UsageProfileSettings";
-import { ONBOARDING_KEY, parseOnboarding } from "@/lib/onboarding/onboarding";
+import {
+  ONBOARDING_KEY,
+  parseOnboarding,
+  WELCOME_GUIDE_SEEN_KEY,
+} from "@/lib/onboarding/onboarding";
 
-const SEEN_KEY = "trazzo_onboarding_v1_seen";
 const OPEN_EVENT = "trazzo:open-welcome-guide";
 
 const steps = [
@@ -53,7 +56,7 @@ export function WelcomeGuide() {
     try {
       const automated =
         navigator.webdriver || new URLSearchParams(location.search).get("e2e") === "1";
-      const seen = localStorage.getItem(SEEN_KEY) === "1";
+      const seen = localStorage.getItem(WELCOME_GUIDE_SEEN_KEY) === "1";
       const existingUser = parseOnboarding(localStorage.getItem(ONBOARDING_KEY)).done;
       if (!automated && !seen && !existingUser) setStep(0);
     } catch {
@@ -75,7 +78,7 @@ export function WelcomeGuide() {
 
   function dismiss() {
     try {
-      localStorage.setItem(SEEN_KEY, "1");
+      localStorage.setItem(WELCOME_GUIDE_SEEN_KEY, "1");
     } catch {
       // The guide still closes for the current visit.
     }
