@@ -1,6 +1,7 @@
 export type InstallPlatform = "ios" | "android" | "escritorio";
 
 export const ONBOARDING_KEY = "trazzo-onboarding";
+export const WELCOME_GUIDE_SEEN_KEY = "trazzo_onboarding_v1_seen";
 export const OPEN_ONBOARDING_EVENT = "trazzo:open-onboarding";
 
 export function parseOnboarding(raw: string | null | undefined): { done: boolean } {

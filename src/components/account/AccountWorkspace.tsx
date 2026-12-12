@@ -18,6 +18,7 @@ import { Modal } from "@/components/ui/Modal";
 import { clearActiveProject } from "@/lib/projects/active-project";
 import { AccountAccess } from "./AccountAccess";
 import { BackupCard } from "./BackupCard";
+import { ReleaseNotesSection } from "./ReleaseNotesSection";
 import { OnboardingButton } from "@/components/onboarding/Onboarding";
 import { APP_INFO } from "@/lib/app-info";
 import { WelcomeGuideButton } from "@/components/onboarding/WelcomeGuide";
@@ -699,11 +700,18 @@ export function AccountWorkspace() {
             <span>Catálogo</span>
             <span className="mono">v{SEED_VERSION}</span>
           </div>
-          <Link href="/normativa" className="btn">
-            <FileUp size={15} /> Revisar fichas
-          </Link>
+          <div className="inline-actions">
+            <Link href="/normativa" className="btn">
+              <FileUp size={15} /> Revisar fichas
+            </Link>
+            <a href="#novedades" className="btn btn-ghost btn-sm">
+              Ver novedades
+            </a>
+          </div>
         </Card>
       </section>
+
+      <ReleaseNotesSection />
 
       <section className="account-grid account-section">
         <BackupCard plan={currentPlan} />

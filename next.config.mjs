@@ -62,6 +62,7 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_BUILD_ID: revision },
   // TRAZZO has API routes and a remote Capacitor shell; it must remain a
   // server-rendered Next application, not a static export.
   output: "standalone",
