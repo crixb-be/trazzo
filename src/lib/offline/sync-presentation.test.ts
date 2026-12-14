@@ -1,6 +1,6 @@
 import { Cloud, CloudAlert, CloudOff, CloudUpload } from "@/components/ui/icons";
-import { expect, it } from "vitest";
-import { syncPresentation } from "./sync-presentation";
+import { describe, expect, it } from "vitest";
+import { describeSyncResult, syncPresentation } from "./sync-presentation";
 import type { SyncStatus } from "./sync";
 
 const local: SyncStatus = {
@@ -36,5 +36,34 @@ it("gives account mismatch priority and keeps text and icon in agreement", () =>
     short: "En la nube",
     icon: Cloud,
     backedUp: true,
+  });
+});
+
+describe("describeSyncResult", () => {
+  const base = { sent: 0, failed: 0, pulled: 0, conflicts: 0, error: null };
+
+  it("never reports success when nothing reached the cloud", () => {
+    expect(describeSyncResult({ ...base, status: "signed-out" })).toMatch(/Inicia sesión/);
+    expect(describeSyncResult({ ...base, status: "not-configured" })).toMatch(/este dispositivo/);
+    expect(describeSyncResult({ ...base, status: "offline" })).toMatch(/Sin conexión/);
+  });
+
+  it("reports partial failures and real totals", () => {
+    expect(describeSyncResult({ ...base, status: "partial", sent: 2, failed: 1 })).toMatch(
+      /2 cambios y 1 quedaron pendientes/,
+    );
+    expect(describeSyncResult({ ...base, status: "ok", sent: 3, pulled: 5 })).toMatch(
+      /3 cambios enviados y 5 registros/,
+    );
+    expect(describeSyncResult({ ...base, status: "ok" })).toBe("Todo está al día.");
+  });
+
+  it("reports rejected deletes that were restored from another device", () => {
+    expect(describeSyncResult({ ...base, status: "ok", conflicts: 1 })).toBe(
+      "Un elemento se editó en otro dispositivo y se restauró en lugar de borrarse.",
+    );
+    expect(describeSyncResult({ ...base, status: "partial", failed: 1, conflicts: 2 })).toMatch(
+      /se editaron en otro dispositivo y se restauraron/,
+    );
   });
 });

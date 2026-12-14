@@ -62,6 +62,32 @@ describe("documentos locales", () => {
     expect(await saved?.blob.text()).toBe("archivo");
   });
 
+  it("excluye documentos en papelera de los listados y de la copia", async () => {
+    const project = await saveProject({ name: "Obra", location: "", typology: "", status: "activo" });
+    const projectDocument = await addDocument(file("Plano en papelera.pdf"), {
+      scope: "project",
+      projectId: project.id,
+      normCode: "A.020",
+    });
+    const libraryDocument = await addDocument(file("Norma en papelera.pdf"), {
+      ...library,
+      normCode: "A.020",
+    });
+    const trashedAt = new Date().toISOString();
+    await database.documents.bulkUpdate([
+      { key: projectDocument.id, changes: { trashedAt } },
+      { key: libraryDocument.id, changes: { trashedAt } },
+    ]);
+
+    expect(await listDocuments({ scope: "project" })).toEqual([]);
+    expect(await listDocuments({ scope: "project", projectId: project.id })).toEqual([]);
+    expect(await listDocuments({ ...library, normCode: "A.020" })).toEqual([]);
+    const backup = await exportBackup();
+    expect(backup).not.toHaveProperty("documents");
+    expect(JSON.stringify(backup)).not.toContain("en papelera.pdf");
+    expect(await database.documents.count()).toBe(2);
+  });
+
   it("renombra y elimina sin crear operaciones de sincronización ni incluir blobs en la copia", async () => {
     const original = await addDocument(file(), library);
     await renameDocument(original.id, "  Ordenanza de Lima.pdf  ");

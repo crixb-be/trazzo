@@ -77,7 +77,10 @@ export async function listDocuments({
   const rows = await documentsTable()
     .where(index)
     .equals(value)
-    .and((row) => row.scope === scope && (normCode === undefined || row.normCode === normCode))
+    .and(
+      (row) =>
+        !row.trashedAt && row.scope === scope && (normCode === undefined || row.normCode === normCode),
+    )
     .toArray();
   return rows.sort(
     (a, b) => b.createdAt.localeCompare(a.createdAt) || a.name.localeCompare(b.name, "es-PE"),

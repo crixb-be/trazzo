@@ -56,6 +56,26 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Debes iniciar sesión para suscribirte." }, { status: 401 });
   }
 
+  if (body.plan === "student") {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("student_verified")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) {
+      return Response.json({ error: "No se pudo iniciar el checkout." }, { status: 503 });
+    }
+    if (profile?.student_verified !== true) {
+      return Response.json(
+        {
+          error: "Verifica tu condición de estudiante antes de pagar el plan Estudiante.",
+          code: "student_not_verified",
+        },
+        { status: 403 },
+      );
+    }
+  }
+
   const token = process.env.MP_ACCESS_TOKEN;
 
   if (!token) {

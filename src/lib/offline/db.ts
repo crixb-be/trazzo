@@ -224,6 +224,7 @@ export interface LocalDocument {
   normCode?: string;
   tags: string[];
   createdAt: string;
+  trashedAt?: string;
 }
 
 export type SiteVisitType = "apertura" | "visita" | "cierre";

@@ -345,7 +345,13 @@ async function readGuestData(guest: TrazzoDB): Promise<GuestData> {
     library,
     profile,
     documents,
-  ] = await Promise.all(USER_TABLES.map((name) => guest.table(name).count()));
+  ] = await Promise.all(
+    USER_TABLES.map((name) =>
+      name === "documents"
+        ? guest.documents.filter((row) => !row.trashedAt).count()
+        : guest.table(name).count(),
+    ),
+  );
   const hasData = Boolean(
     projects ||
     quotes ||

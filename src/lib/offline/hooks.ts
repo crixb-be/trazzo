@@ -72,7 +72,7 @@ export function useProjectDocumentCount(projectId: string) {
         ? db.documents
             .where("projectId")
             .equals(projectId)
-            .and((row) => row.scope === "project")
+            .and((row) => row.scope === "project" && !row.trashedAt)
             .count()
         : 0,
     [projectId],

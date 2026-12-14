@@ -12,8 +12,11 @@ export interface CulqiEvent {
 }
 
 function safeHexEqual(left: string, right: string): boolean {
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
+  const hex = /^[0-9a-f]+$/i;
+  if (!hex.test(left) || !hex.test(right) || left.length % 2 || right.length % 2) return false;
+  const leftBytes = Buffer.from(left, "hex");
+  const rightBytes = Buffer.from(right, "hex");
+  return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
 }
 
 /** Verifies the HMAC-SHA256 Culqi webhook signature against the raw request body. */

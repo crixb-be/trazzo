@@ -7,6 +7,7 @@ import {
   type Takeoff,
 } from "./db";
 import { scheduleSync } from "./sync";
+import { GUEST_WORKSPACE, getActiveWorkspaceId } from "./workspace";
 
 /** Call inside the same transaction as the mutation. */
 export async function enqueue(
@@ -65,6 +66,7 @@ export async function saveProject(
 export async function deleteProject(id: string): Promise<void> {
   const localDb = db;
   if (!localDb) return;
+  const isGuest = getActiveWorkspaceId() === GUEST_WORKSPACE;
   await localDb.transaction(
     "rw",
     [
@@ -88,11 +90,6 @@ export async function deleteProject(id: string): Promise<void> {
       await localDb.project_photos.where("projectId").equals(id).delete();
       const takeoffs = await localDb.takeoffs.where("projectId").equals(id).toArray();
       await localDb.takeoffs.bulkDelete(takeoffs.map((takeoff) => takeoff.id));
-      await localDb.documents
-        .where("projectId")
-        .equals(id)
-        .and((row) => row.scope === "project")
-        .delete();
       const [budget, checklist] = await Promise.all([
         localDb.budgets.get({ projectId: id }),
         localDb.checklists.get({ projectId: id }),
@@ -103,6 +100,14 @@ export async function deleteProject(id: string): Promise<void> {
         Date.parse(checklist?.updatedAt ?? "") || 0,
       );
       const deletedAt = nextUpdatedAt(new Date(lastEdit).toISOString());
+      const documents = localDb.documents
+        .where("projectId")
+        .equals(id)
+        .and((row) => row.scope === "project");
+      if (isGuest) await documents.delete();
+      else await documents.modify({ trashedAt: deletedAt });
+
+      await enqueue("projects", "delete", { id }, deletedAt);
       if (budget) {
         await localDb.budgets.delete(budget.id);
         await enqueue("budgets", "delete", { id: budget.id, projectId: id }, deletedAt);
@@ -111,7 +116,6 @@ export async function deleteProject(id: string): Promise<void> {
         await localDb.checklists.delete(checklist.id);
         await enqueue("checklists", "delete", { id: checklist.id, projectId: id }, deletedAt);
       }
-      await enqueue("projects", "delete", { id }, deletedAt);
     },
   );
   scheduleSync();

@@ -19,8 +19,11 @@ export interface ExternalReference {
 }
 
 function safeHexEqual(left: string, right: string): boolean {
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
+  const hex = /^[0-9a-f]+$/i;
+  if (!hex.test(left) || !hex.test(right) || left.length % 2 || right.length % 2) return false;
+  const leftBytes = Buffer.from(left, "hex");
+  const rightBytes = Buffer.from(right, "hex");
+  return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
 }
 
 export function parseMercadoPagoSignature(header: string): MercadoPagoSignature | null {
@@ -74,9 +77,4 @@ export function parseExternalReference(value: string | null | undefined): Extern
 /** The provider event id and status form the idempotency key in payment_events. */
 export function paymentLedgerId(eventId: string, status: string): string {
   return eventId + ":" + (status || "unknown");
-}
-
-/** PostgREST exposes a unique-key conflict as PostgreSQL error 23505. */
-export function isDuplicatePaymentEvent(error: { code?: string } | null | undefined): boolean {
-  return error?.code === "23505";
 }

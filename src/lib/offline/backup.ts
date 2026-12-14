@@ -28,6 +28,7 @@ import { DELETION_PREFIX } from "./sync-keys";
 /**
  * Backup of the user's own work in one JSON file. The RNE catalogue and the
  * materials list are not included: they ship with the app.
+ * Document attachments stay on the device, including those awaiting deletion.
  */
 export const BACKUP_FORMAT = "trazzo-backup";
 export const BACKUP_VERSION = 1;

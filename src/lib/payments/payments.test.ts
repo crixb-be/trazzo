@@ -1,7 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  isDuplicatePaymentEvent,
   parseExternalReference,
   paymentLedgerId,
   verifyMercadoPagoSignature,
@@ -23,6 +22,19 @@ describe("payment signatures", () => {
 
   it("rejects an invalid Mercado Pago signature", () => {
     expect(verifyMercadoPagoSignature("ts=1,v1=bad", "secret", "123", "req")).toBe(false);
+  });
+
+  it.each(["g", "é"])("rejects non-hex signatures containing %s without throwing", (character) => {
+    const signature = character.repeat(64);
+    expect(verifyMercadoPagoSignature("ts=1,v1=" + signature, "secret", "123", "req")).toBe(false);
+    expect(verifyCulqiSignature(signature, "secret", '{"id":"evt_1"}')).toBe(false);
+  });
+
+  it("rejects an extra hex digit on an otherwise valid signature", () => {
+    const body = '{"id":"evt_1"}';
+    const digest = createHmac("sha256", "secret").update(body).digest("hex");
+    expect(verifyMercadoPagoSignature("ts=1,v1=" + digest + "a", "secret", body)).toBe(false);
+    expect(verifyCulqiSignature(digest + "a", "secret", body)).toBe(false);
   });
 
   it("parses an external reference", () => {
@@ -69,8 +81,6 @@ describe("payment signatures", () => {
   it("builds an idempotency key per event and status", () => {
     expect(paymentLedgerId("pay_1", "approved")).toBe("pay_1:approved");
     expect(paymentLedgerId("pay_1", "")).toBe("pay_1:unknown");
-    expect(isDuplicatePaymentEvent({ code: "23505" })).toBe(true);
-    expect(isDuplicatePaymentEvent({ code: "42501" })).toBe(false);
   });
 
   it("shows native account sync and web checkout states", () => {

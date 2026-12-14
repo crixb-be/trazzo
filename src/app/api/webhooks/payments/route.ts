@@ -1,13 +1,12 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   fetchPayment,
-  isDuplicatePaymentEvent,
   parseExternalReference,
   paymentLedgerId,
   verifyMercadoPagoSignature,
 } from "@/lib/payments/mercadopago";
 import { parseCulqiEvent, verifyCulqiSignature } from "@/lib/payments/culqi";
-import { nextExpiry, type BillingCycle } from "@/lib/plans/plans";
+import type { BillingCycle } from "@/lib/plans/plans";
 
 export const runtime = "nodejs";
 
@@ -15,40 +14,6 @@ type WebhookPayload = Record<string, unknown>;
 
 function asRecord(value: unknown): WebhookPayload {
   return typeof value === "object" && value !== null ? (value as WebhookPayload) : {};
-}
-
-/** Applies a paid plan. Throws when the database rejects the change so the provider retries. */
-async function applyPlan(
-  admin: NonNullable<ReturnType<typeof createAdminClient>>,
-  userId: string,
-  plan: "student" | "pro",
-  cycle: BillingCycle,
-): Promise<void> {
-  const { data: profile, error: readError } = await admin
-    .from("profiles")
-    .select("student_verified, subscription_expires_at")
-    .eq("id", userId)
-    .maybeSingle();
-  if (readError) throw new Error(readError.message);
-
-  if (plan === "student" && !profile?.student_verified) {
-    return;
-  }
-
-  const { error } = await admin
-    .from("profiles")
-    .update({
-      plan,
-      subscription_expires_at: nextExpiry(
-        typeof profile?.subscription_expires_at === "string"
-          ? profile.subscription_expires_at
-          : null,
-        cycle,
-      ),
-      ai_queries_used: 0,
-    })
-    .eq("id", userId);
-  if (error) throw new Error(error.message);
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -136,32 +101,25 @@ export async function POST(request: Request): Promise<Response> {
   // "pending" must still be processed when it is later notified as "approved".
   const ledgerId = paymentLedgerId(eventId, status);
 
-  // Claim the event before changing the profile. The primary key makes two
-  // concurrent provider retries safe; only the winner can renew the plan.
-  const { error: claimError } = await admin.from("payment_events").insert({
-    id: ledgerId,
-    provider,
-    payload,
-    processed_at: new Date().toISOString(),
+  const { data: outcome, error } = await admin.rpc("apply_payment_event", {
+    p_ledger_id: ledgerId,
+    p_provider: provider,
+    p_payload: payload,
+    p_user_id: userId,
+    p_plan: plan,
+    p_cycle: cycle,
+    p_approved: approved,
   });
-  if (claimError) {
-    if (isDuplicatePaymentEvent(claimError)) {
-      return Response.json({ received: true, idempotent: true });
-    }
-    console.error("No se pudo registrar el evento de pago", claimError);
+  if (error) {
+    console.error("No se pudo registrar el evento de pago", error);
     return Response.json({ error: "No se pudo registrar el evento." }, { status: 500 });
   }
-
-  if (approved && userId && plan) {
-    try {
-      await applyPlan(admin, userId, plan, cycle);
-    } catch (error) {
-      // Not recorded as processed: a non-200 makes the provider send it again.
-      await admin.from("payment_events").delete().eq("id", ledgerId);
-      console.error("No se pudo aplicar el plan pagado", error);
-      return Response.json({ error: "No se pudo aplicar el plan." }, { status: 500 });
-    }
+  if (outcome === "duplicate") {
+    return Response.json({ received: true, idempotent: true });
+  }
+  if (outcome === "pending_eligibility" || outcome === "no_profile") {
+    console.warn("Evento de pago registrado sin activar el plan", { provider, ledgerId, outcome });
   }
 
-  return Response.json({ received: true });
+  return Response.json({ received: true, outcome });
 }

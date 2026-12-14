@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_BUDGET_SETTINGS } from "@/data/apu-defaults";
 import type { Client, Project, ProjectBudget, Takeoff } from "./db";
 import {
-  describeSyncResult,
   clientToRow,
   rowToClient,
   versionFromRow,
@@ -205,25 +204,5 @@ describe("planPull", () => {
     expect(planPull(local, [tombstone], new Set()).remove).toEqual([project.id]);
     expect(planPull(local, [{ ...tombstone, updatedAt: old }], new Set()).remove).toEqual([]);
     expect(planPull(local, [tombstone], new Set([project.id])).remove).toEqual([]);
-  });
-});
-
-describe("describeSyncResult", () => {
-  const base = { sent: 0, failed: 0, pulled: 0, error: null };
-
-  it("never reports success when nothing reached the cloud", () => {
-    expect(describeSyncResult({ ...base, status: "signed-out" })).toMatch(/Inicia sesión/);
-    expect(describeSyncResult({ ...base, status: "not-configured" })).toMatch(/este dispositivo/);
-    expect(describeSyncResult({ ...base, status: "offline" })).toMatch(/Sin conexión/);
-  });
-
-  it("reports partial failures and real totals", () => {
-    expect(describeSyncResult({ ...base, status: "partial", sent: 2, failed: 1 })).toMatch(
-      /2 cambios y 1 quedaron pendientes/,
-    );
-    expect(describeSyncResult({ ...base, status: "ok", sent: 3, pulled: 5 })).toMatch(
-      /3 cambios enviados y 5 registros/,
-    );
-    expect(describeSyncResult({ ...base, status: "ok" })).toBe("Todo está al día.");
   });
 });

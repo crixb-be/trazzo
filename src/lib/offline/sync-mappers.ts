@@ -321,39 +321,6 @@ export interface SyncResult {
   sent: number;
   failed: number;
   pulled: number;
+  conflicts: number;
   error: string | null;
-}
-
-/** What the user is told after pressing "Sincronizar ahora". Never claims more than happened. */
-export function describeSyncResult(result: SyncResult): string {
-  switch (result.status) {
-    case "not-configured":
-      return "Tus datos están guardados en este dispositivo. El respaldo en la nube aún no está disponible.";
-    case "signed-out":
-      return "Tus datos están guardados en este dispositivo. Inicia sesión para respaldarlos en tu cuenta.";
-    case "account-mismatch":
-      return "La cuenta no coincide con el espacio activo. Vuelve a ingresar para sincronizar.";
-    case "offline":
-      return "Sin conexión: tus cambios quedan guardados aquí y se enviarán al reconectar.";
-    case "busy":
-      return "Ya hay una sincronización en curso.";
-    case "error":
-      return "No se pudo sincronizar. Tus datos locales están intactos.";
-    case "partial":
-      return (
-        "Se enviaron " +
-        result.sent +
-        " cambios y " +
-        result.failed +
-        " quedaron pendientes; se reintentarán. Tus datos locales están intactos."
-      );
-    case "ok":
-      return result.sent === 0 && result.pulled === 0
-        ? "Todo está al día."
-        : "Sincronización completada: " +
-            result.sent +
-            " cambios enviados y " +
-            result.pulled +
-            " registros actualizados desde tu cuenta.";
-  }
 }

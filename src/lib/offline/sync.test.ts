@@ -39,7 +39,7 @@ import { db } from "./db";
 import { saveProjectBudget, saveRecipeTakeoffs } from "./budgets";
 import { saveProjectChecklist } from "./checklists";
 import { deleteClient, EMPTY_CLIENT, findQuoteClient, saveClient } from "./clients";
-import { addDocument } from "./documents";
+import { addDocument, listDocuments } from "./documents";
 import {
   saveProject,
   deleteProject,
@@ -117,17 +117,19 @@ beforeEach(async () => {
       const id = patch.id ?? condition?.slice(3);
       if (!id) return Response.json({ message: "Falta el identificador" }, { status: 400 });
       const old = rows.get(id);
-      if (
+      const applied =
         (old || init.method === "POST") &&
-        (!old || Date.parse(old.updated_at) < Date.parse(patch.updated_at))
-      ) {
-        rows.set(id, { ...old, ...patch, id });
+        (!old || Date.parse(old.updated_at) < Date.parse(patch.updated_at));
+      if (applied) rows.set(id, { ...old, ...patch, id });
+      if (url.searchParams.get("select") === "id") {
+        return Response.json(applied ? [{ id }] : []);
       }
       return new Response(null, { status: 204 });
     }
     const records = [...rows.values()]
       .sort((a, b) => a.id.localeCompare(b.id))
       .filter((row) => {
+        if (condition?.startsWith("eq.")) return row.id === condition.slice(3);
         if (condition?.startsWith("gt.")) return row.id > condition.slice(3);
         if (condition?.startsWith("in.")) return condition.slice(4, -1).split(",").includes(row.id);
         return true;
@@ -453,11 +455,26 @@ describe("sincronización con datos de campo", () => {
     });
     await deleteProject(project.id);
     expect(await database.checklists.get(saved.id)).toBeUndefined();
-    expect(await database.documents.get(document.id)).toBeUndefined();
+    const [projectDelete, budgetDelete, checklistDelete] = (await database.outbox.toArray()).filter(
+      ({ op }) => op === "delete",
+    );
+    expect([projectDelete, budgetDelete, checklistDelete]).toMatchObject([
+      { table: "projects", createdAt: projectDelete.createdAt },
+      { table: "budgets", createdAt: projectDelete.createdAt },
+      { table: "checklists", createdAt: projectDelete.createdAt },
+    ]);
+    expect(await database.documents.get(document.id)).toMatchObject({
+      trashedAt: projectDelete.createdAt,
+    });
+    expect(await listDocuments({ scope: "project", projectId: project.id })).toEqual([]);
     expect(await database.documents.get(libraryDocument.id)).toBeDefined();
 
     connection.onLine = true;
-    expect((await syncNow()).status).toBe("ok");
+    expect(await syncNow()).toMatchObject({ status: "ok", conflicts: 0 });
+    expect(await database.documents.get(document.id)).toBeUndefined();
+    expect(await database.meta.get("sync:deleted:projects:" + project.id)).toMatchObject({
+      value: projectDelete.createdAt,
+    });
     const remoteProject = table("projects").get(project.id)!;
     expect(table("project_records").get(saved.id)).toMatchObject({
       kind: "checklist",
@@ -473,6 +490,103 @@ describe("sincronización con datos de campo", () => {
     expect((await syncNow()).status).toBe("ok");
     expect(await database.projects.get(project.id)).toBeDefined();
     expect(await database.checklists.get(saved.id)).toBeUndefined();
+  });
+
+  it.each(["actual", "anterior"])(
+    "restaura documentos si se rechaza el borrado con el orden %s de la cola",
+    async (order) => {
+      await signIn();
+      const project = await saveProject(draft);
+      const budget = await saveProjectBudget(project.id, { settings: DEFAULT_BUDGET_SETTINGS });
+      await saveProjectChecklist(project.id, { itemId: "ubicacion", checked: true });
+      const file = new File(["plano"], "Plano de obra.pdf", { type: "application/pdf" });
+      const document = await addDocument(file, { scope: "project", projectId: project.id });
+      connection.onLine = true;
+      expect((await syncNow()).status).toBe("ok");
+
+      await deleteProject(project.id);
+      const [projectDelete] = await database.outbox.toArray();
+      if (order === "anterior") {
+        await database.outbox.delete(projectDelete.id!);
+        await database.outbox.add({ ...projectDelete, id: undefined });
+      }
+      const remoteProject = table("projects").get(project.id)!;
+      table("projects").set(project.id, {
+        ...remoteProject,
+        name: "Edición en otro dispositivo",
+        updated_at: new Date(Date.parse(projectDelete.createdAt) + 1).toISOString(),
+      });
+      auth.fetch.mockClear();
+
+      expect(await syncNow()).toMatchObject({ status: "ok", conflicts: 1, sent: 0, failed: 0 });
+      expect(await database.outbox.toArray()).toEqual([]);
+      expect(
+        auth.fetch.mock.calls.some(
+          ([url, init]) =>
+            init?.method === "PATCH" && new URL(String(url)).pathname.endsWith("/project_records"),
+        ),
+      ).toBe(false);
+      expect(await database.meta.get("sync:deleted:projects:" + project.id)).toBeUndefined();
+      const conflict = await database.meta.get("sync:conflict:projects:" + project.id);
+      expect(JSON.parse(conflict!.value)).toEqual({
+        table: "projects",
+        id: project.id,
+        at: projectDelete.createdAt,
+        kind: "delete-rejected",
+      });
+      expect(await database.projects.get(project.id)).toMatchObject({
+        name: "Edición en otro dispositivo",
+      });
+      expect(await database.budgets.get(budget.id)).toMatchObject({ syncState: "synced" });
+      expect(await database.checklists.get({ projectId: project.id })).toMatchObject({
+        checked: { ubicacion: { at: expect.any(String) } },
+        syncState: "synced",
+      });
+      const [restored] = await listDocuments({ scope: "project", projectId: project.id });
+      expect(restored?.id).toBe(document.id);
+      expect(restored).not.toHaveProperty("trashedAt");
+      expect(await restored?.blob.text()).toBe("plano");
+    },
+  );
+
+  it.each(["ausente", "borrado"])(
+    "confirma el borrado de un proyecto remoto %s",
+    async (state) => {
+      await signIn();
+      const project = await saveProject(draft);
+      const file = new File(["plano"], "Plano de obra.pdf", { type: "application/pdf" });
+      const document = await addDocument(file, { scope: "project", projectId: project.id });
+      connection.onLine = true;
+      expect((await syncNow()).status).toBe("ok");
+
+      await deleteProject(project.id);
+      const [projectDelete] = await database.outbox.toArray();
+      if (state === "ausente") {
+        table("projects").delete(project.id);
+      } else {
+        const deletedAt = new Date(Date.parse(projectDelete.createdAt) + 1).toISOString();
+        table("projects").set(project.id, {
+          ...table("projects").get(project.id)!,
+          updated_at: deletedAt,
+          deleted_at: deletedAt,
+        });
+      }
+
+      expect(await syncNow()).toMatchObject({ status: "ok", conflicts: 0, sent: 1 });
+      expect(await database.outbox.count()).toBe(0);
+      expect(await database.documents.get(document.id)).toBeUndefined();
+      expect(await database.meta.get("sync:deleted:projects:" + project.id)).toBeDefined();
+    },
+  );
+
+  it("borra inmediatamente los documentos de un proyecto sin cuenta", async () => {
+    const project = await saveProject(draft);
+    const file = new File(["plano"], "Plano de obra.pdf", { type: "application/pdf" });
+    const document = await addDocument(file, { scope: "project", projectId: project.id });
+
+    await deleteProject(project.id);
+
+    expect(await database.documents.get(document.id)).toBeUndefined();
   });
 
   it("borra los documentos locales cuando recibe un borrado del proyecto desde la nube", async () => {
@@ -571,9 +685,21 @@ describe("sincronización con datos de campo", () => {
     expect((await syncNow()).status).toBe("ok");
     expect(await database.site_logs.get(log.id)).toMatchObject({ findings: "Edición remota" });
 
-    const stale = table("site_logs").get(log.id)!;
     await deleteSiteLog(log.id);
-    expect((await syncNow()).status).toBe("ok");
+    const [logDelete] = await database.outbox.toArray();
+    const stale = {
+      ...table("site_logs").get(log.id)!,
+      updated_at: new Date(Date.parse(logDelete.createdAt) + 1).toISOString(),
+    };
+    table("site_logs").set(log.id, stale);
+    expect(await syncNow()).toMatchObject({ status: "ok", conflicts: 1, failed: 0 });
+    expect(await database.outbox.count()).toBe(0);
+    expect(await database.site_logs.get(log.id)).toMatchObject({ findings: "Edición remota" });
+    expect(await database.meta.get("sync:deleted:site_logs:" + log.id)).toBeUndefined();
+    expect(await database.meta.get("sync:conflict:site_logs:" + log.id)).toBeDefined();
+
+    await deleteSiteLog(log.id);
+    expect(await syncNow()).toMatchObject({ status: "ok", conflicts: 0 });
     expect(table("site_logs").get(log.id)).toMatchObject({
       deleted_at: expect.any(String),
       data: {},

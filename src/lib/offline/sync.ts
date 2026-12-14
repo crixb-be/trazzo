@@ -19,7 +19,6 @@ import { documentedCatalog } from "./documented-catalog";
 import {
   clientToRow,
   rowToClient,
-  describeSyncResult,
   planPull,
   projectToRow,
   quoteToRow,
@@ -52,7 +51,7 @@ import {
   WORKSPACE_OWNER,
 } from "./workspace";
 
-export { describeSyncResult };
+export { describeSyncResult } from "./sync-presentation";
 export type { SyncResult };
 
 export interface SyncActivity {
@@ -97,7 +96,7 @@ function publish(patch: Partial<SyncActivity>) {
 const online = () => typeof navigator !== "undefined" && navigator.onLine;
 
 function result(status: SyncResult["status"], patch: Partial<SyncResult> = {}): SyncResult {
-  return { status, sent: 0, failed: 0, pulled: 0, error: null, ...patch };
+  return { status, sent: 0, failed: 0, pulled: 0, conflicts: 0, error: null, ...patch };
 }
 
 const errorMessage = (error: unknown) =>
@@ -141,32 +140,38 @@ async function writeRemote(
   userId: string,
   item: Outbox,
   id: string,
-) {
+): Promise<"applied" | "conflict"> {
   const table = remoteTable(item.table);
-  if (item.op === "delete" && item.table === "site_logs") {
-    const { error } = await client.from(table).upsert({
-      id,
-      user_id: userId,
-      project_id: (item.payload as { projectId?: string | null }).projectId ?? null,
-      data: {},
-      updated_at: item.createdAt,
-      deleted_at: item.createdAt,
-    });
-    if (error) throw error;
-    return;
-  }
   if (item.op === "delete") {
-    const { error } = await client
-      .from(table)
-      .update({
-        updated_at: item.createdAt,
-        deleted_at: item.createdAt,
-        ...(table === "project_records" ? { data: {} } : {}),
-      })
-      .eq("id", id)
-      .lt("updated_at", item.createdAt);
+    const tombstone = { updated_at: item.createdAt, deleted_at: item.createdAt };
+    const write =
+      item.table === "site_logs"
+        ? client.from(table).upsert({
+            ...tombstone,
+            id,
+            user_id: userId,
+            project_id: (item.payload as { projectId?: string | null }).projectId ?? null,
+            data: {},
+          })
+        : client
+            .from(table)
+            .update({
+              ...tombstone,
+              ...(table === "project_records" ? { data: {} } : {}),
+            })
+            .eq("id", id)
+            .lt("updated_at", item.createdAt);
+    const { data, error } = await write.select("id");
     if (error) throw error;
-    return;
+    if (data.length) return "applied";
+
+    const { data: row, error: readError } = await client
+      .from(table)
+      .select("id, deleted_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (readError) throw readError;
+    return !row || row.deleted_at != null ? "applied" : "conflict";
   }
 
   const row =
@@ -192,50 +197,125 @@ async function writeRemote(
     const result = await client
       .from(table)
       .upsert(legacyProjectColumns.has(local) ? legacyPayload : payload);
-    if (!result.error) return;
+    if (!result.error) return "applied";
     if (legacyProjectColumns.has(local) || !["PGRST204", "42703"].includes(result.error.code))
       throw result.error;
-    if (getActiveDatabase() !== local) return;
+    if (getActiveDatabase() !== local) return "applied";
     legacyProjectColumns.add(local);
     const { error } = await client.from(table).upsert(legacyPayload);
     if (error) throw error;
-    return;
+    return "applied";
   }
   const { error } = await client.from(table).upsert(payload);
   if (error) throw error;
+  return "applied";
+}
+
+/** Older versions queued the project's child deletes first, with the same timestamp. */
+function orderPendingWrites(items: Outbox[]): Outbox[] {
+  const projectDeletes = new Map<string, number>();
+  items.forEach((item, index) => {
+    const id = (item.payload as { id?: string } | null)?.id;
+    if (id && item.table === "projects" && item.op === "delete") {
+      projectDeletes.set(id + ":" + item.createdAt, index);
+    }
+  });
+  return items
+    .map((item, index) => {
+      const parent = (item.payload as { projectId?: string } | null)?.projectId;
+      const projectIndex =
+        parent && item.op === "delete" && item.table !== "site_logs"
+          ? projectDeletes.get(parent + ":" + item.createdAt)
+          : undefined;
+      return {
+        item,
+        order: projectIndex === undefined ? index : Math.max(index, projectIndex + 0.5),
+      };
+    })
+    .sort((a, b) => a.order - b.order)
+    .map(({ item }) => item);
 }
 
 async function flush(local: TrazzoDB, client: Client, userId: string): Promise<SyncResult> {
-  const pending = await local.outbox.orderBy("id").toArray();
+  const pending = orderPendingWrites(await local.outbox.orderBy("id").toArray());
   const blocked = new Set<string>();
   let sent = 0;
+  let failed = 0;
+  let conflicts = 0;
   let error: string | null = null;
   for (const item of pending) {
     if (getActiveDatabase() !== local) break;
+    const queueId = item.id;
+    if (queueId === undefined) continue;
     let key: string | undefined;
     try {
       const id = payloadId(item);
-      key = item.table + ":" + id;
+      const entity = item.table + ":" + id;
+      key = entity;
+      if (item.op === "delete" && !(await local.outbox.get(queueId))) continue;
+      if (getActiveDatabase() !== local) break;
       const parent =
         item.table === "site_logs" ? undefined : (item.payload as { projectId?: string }).projectId;
-      if (blocked.has(key) || (parent && blocked.has("projects:" + parent))) continue;
-      await writeRemote(local, client, userId, item, id);
-      if (getActiveDatabase() !== local) break;
-      if (item.id !== undefined) {
-        const queueId = item.id;
-        await local.transaction("rw", [local.outbox, local.meta], async () => {
-          if (item.op === "delete") await rememberDeletion(local, key!, item.createdAt);
-          await local.outbox.delete(queueId);
-        });
+      if (blocked.has(entity) || (parent && blocked.has("projects:" + parent))) {
+        failed++;
+        continue;
       }
-      sent++;
+      const outcome = await writeRemote(local, client, userId, item, id);
+      if (getActiveDatabase() !== local) break;
+      const settled = await local.transaction(
+        "rw",
+        [local.outbox, local.meta, local.documents],
+        async () => {
+          if (!(await local.outbox.get(queueId))) return false;
+          await local.outbox.delete(queueId);
+          if (item.op !== "delete") return true;
+
+          const trashedDocuments = local.documents
+            .where("projectId")
+            .equals(id)
+            .and((row) => row.scope === "project" && Boolean(row.trashedAt));
+
+          if (outcome === "applied") {
+            await rememberDeletion(local, entity, item.createdAt);
+            if (item.table === "projects") await trashedDocuments.delete();
+            return true;
+          }
+
+          await local.meta.put({
+            key: "sync:conflict:" + entity,
+            value: JSON.stringify({
+              table: item.table,
+              id,
+              at: item.createdAt,
+              kind: "delete-rejected",
+            }),
+          });
+          if (item.table === "projects") {
+            await local.outbox
+              .filter(
+                (entry) =>
+                  entry.op === "delete" &&
+                  (entry.payload as { projectId?: string } | null)?.projectId === id,
+              )
+              .delete();
+            await trashedDocuments.modify((row) => {
+              delete row.trashedAt;
+            });
+          }
+          return true;
+        },
+      );
+      if (outcome === "conflict" && item.table === "projects") blocked.add(entity);
+      if (!settled) continue;
+      if (outcome === "conflict") conflicts++;
+      else sent++;
     } catch (cause) {
       if (key) blocked.add(key);
+      failed++;
       error = errorMessage(cause);
     }
   }
-  const failed = pending.length - sent;
-  return result(failed ? "partial" : "ok", { sent, failed, error });
+  return result(failed ? "partial" : "ok", { sent, failed, conflicts, error });
 }
 
 async function rememberDeletion(local: TrazzoDB, entity: string, updatedAt: string) {
