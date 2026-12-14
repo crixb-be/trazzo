@@ -58,13 +58,14 @@ export function TakeoffTable({
   const partName = draft.partName.replace(/^\[[^\]]+\]\s*/, "").trim();
   const material = materials.find((item) => item.code === draft.materialCode);
   const unit = material?.unit;
-  const hasArea = unit === "m2" || unit === "m3";
+  const source = takeoffs.find(({ id }) => id === draft.id)?.source;
+  const hasArea = !source && (unit === "m2" || unit === "m3");
   const dimensions = hasArea ? [draft.length, draft.width] : [draft.quantity];
-  if (unit === "m3") dimensions.push(draft.height);
+  if (hasArea && unit === "m3") dimensions.push(draft.height);
   const measuresValid = dimensions.every((value) => (value ?? 0) > 0);
   const length = hasArea ? (draft.length ?? 0) : 0;
   const width = hasArea ? (draft.width ?? 0) : 0;
-  const height = unit === "m3" ? (draft.height ?? 0) : 0;
+  const height = hasArea && unit === "m3" ? (draft.height ?? 0) : 0;
   const result =
     material && measuresValid && draft.wastePct !== null && draft.unitPricePen !== null
       ? computeTakeoffLine({
@@ -74,6 +75,7 @@ export function TakeoffTable({
           width,
           height,
           quantity: hasArea ? undefined : (draft.quantity ?? 0),
+          source,
           yieldFactor: material.yield_factor,
           wastePct: draft.wastePct,
           unitPrice: draft.unitPricePen,
@@ -227,7 +229,7 @@ export function TakeoffTable({
               </div>
             </div>
             <div className="takeoff-number-fields">
-              {["m2", "m3"].includes(unit ?? "") && (
+              {hasArea && (
                 <>
                   <NumberInput
                     label="Largo"
@@ -243,7 +245,7 @@ export function TakeoffTable({
                   />
                 </>
               )}
-              {unit === "m3" && (
+              {hasArea && unit === "m3" && (
                 <NumberInput
                   label="Alto"
                   value={draft.height}
@@ -251,7 +253,7 @@ export function TakeoffTable({
                   onChange={(value) => setDraft({ ...draft, height: value })}
                 />
               )}
-              {!["m2", "m3"].includes(unit ?? "") && (
+              {!hasArea && (
                 <NumberInput
                   label="Cantidad"
                   value={draft.quantity}

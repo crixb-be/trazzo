@@ -128,8 +128,11 @@ export async function saveTakeoff(
   const takeoff = await localDb.transaction("rw", [localDb.takeoffs, localDb.outbox], async () => {
     const previous = input.id ? await localDb.takeoffs.get(input.id) : undefined;
     if (input.id && previous?.projectId !== input.projectId) throw new StaleTakeoffError();
+    const { source = previous?.source, sourceRef = previous?.sourceRef, ...fields } = input;
     const row: Takeoff = {
-      ...input,
+      ...fields,
+      ...(source === undefined ? {} : { source }),
+      ...(sourceRef === undefined ? {} : { sourceRef }),
       id: input.id ?? createLocalUuid(),
       updatedAt: nextUpdatedAt(previous?.updatedAt),
       syncState: "pending",

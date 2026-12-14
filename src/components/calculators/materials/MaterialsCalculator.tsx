@@ -107,6 +107,7 @@ export function MaterialsCalculator() {
             height: 0,
             quantity: row.quantity,
             wastePct: 0,
+            source: "materiales",
             total: row.quantity,
             unitPricePen: price,
             subtotalPen: Math.round(row.quantity * price * 100) / 100,

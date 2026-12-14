@@ -14,7 +14,7 @@ import {
   type MaterialLine,
 } from "./tables";
 
-export const DOSAGE_STORAGE_KEY = "trazzo-dosificacion-v1";
+export const LEGACY_DOSAGE_STORAGE_KEY = "trazzo-dosificacion-v1";
 
 export interface DosageState {
   activeTab: OrderItem["kind"];
@@ -22,7 +22,7 @@ export interface DosageState {
   mortar: MortarInput & { label: string };
   masonry: MasonryInput & { label: string };
   steel: SteelInput & { label: string };
-  order: { reference: string; items: OrderItem[] };
+  order: { id: string; reference: string; items: OrderItem[] };
   savedAt: string | null;
 }
 
@@ -59,7 +59,7 @@ export const DEFAULT_DOSAGE_STATE: DosageState = {
     label: "",
   },
   steel: { bar: "3/8", pieceLength: 3, pieces: 10, wastePercent: 5, label: "" },
-  order: { reference: "", items: [] },
+  order: { id: "", reference: "", items: [] },
   savedAt: null,
 };
 
@@ -156,6 +156,13 @@ function parseItems(input: unknown): OrderItem[] {
   return items;
 }
 
+export function createDosageOrderId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `pedido-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
 export function parseDosageState(raw: string | null): DosageState {
   const defaults = DEFAULT_DOSAGE_STATE;
   try {
@@ -165,6 +172,7 @@ export function parseDosageState(raw: string | null): DosageState {
     const masonry = record(state.masonry);
     const steel = record(state.steel);
     const order = record(state.order);
+    const orderId = typeof order.id === "string" ? order.id.trim() : "";
     return {
       activeTab: enumKey(DOSAGE_KINDS, state.activeTab) ? state.activeTab : defaults.activeTab,
       concrete: {
@@ -206,7 +214,11 @@ export function parseDosageState(raw: string | null): DosageState {
         wastePercent: numeric(steel.wastePercent, defaults.steel.wastePercent, 0, 50),
         label: shortText(steel.label),
       },
-      order: { reference: shortText(order.reference), items: parseItems(order.items) },
+      order: {
+        id: orderId.length <= ORDER_TEXT_LIMIT ? orderId : "",
+        reference: shortText(order.reference),
+        items: parseItems(order.items),
+      },
       savedAt: parseTimestamp(state.savedAt),
     };
   } catch {

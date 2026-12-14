@@ -1,4 +1,6 @@
-import type { OrderItem } from "./order";
+import type { Material } from "@/data/seed-rne";
+import { DOSAGE_TO_CATALOG } from "./metrado";
+import { roundMaterialQuantity, type OrderItem } from "./order";
 
 // Mezcla cyrb128 de cuatro bloques de 32 bits.
 function hash128(value: string): string {
@@ -39,12 +41,8 @@ export function orderFingerprint(items: readonly OrderItem[]): string {
   return hash128(content.sort().join("\n"));
 }
 
-export function orderDispatchTakeoffId(
-  projectId: string,
-  fingerprint: string,
-  index: number,
-): string {
-  const hash = hash128(`${projectId}|${fingerprint}|${index}`);
+function takeoffUuid(value: string): string {
+  const hash = hash128(value);
   const variant = ((parseInt(hash[16], 16) & 0x3) | 0x8).toString(16);
   return [
     hash.slice(0, 8),
@@ -55,12 +53,26 @@ export function orderDispatchTakeoffId(
   ].join("-");
 }
 
-export function orderDispatchTakeoffIds(
+export function orderTakeoffId(projectId: string, orderId: string, materialCode: string): string {
+  return takeoffUuid(JSON.stringify([projectId, orderId, materialCode]));
+}
+
+export function legacyOrderTakeoffIds(
   projectId: string,
-  fingerprint: string,
-  count: number,
+  items: readonly OrderItem[],
+  catalog: readonly Material[],
 ): string[] {
+  const codes = new Set(catalog.map(({ code }) => code));
+  // v1.2.0 assigned one ID to each nonzero rounded item/material pair.
+  let count = 0;
+  for (const { materials } of items) {
+    for (const { key, quantity } of materials) {
+      const code = DOSAGE_TO_CATALOG[key];
+      if (code !== null && codes.has(code) && roundMaterialQuantity(key, quantity) !== 0) count++;
+    }
+  }
+  const fingerprint = orderFingerprint(items);
   return Array.from({ length: count }, (_, index) =>
-    orderDispatchTakeoffId(projectId, fingerprint, index),
+    takeoffUuid(`${projectId}|${fingerprint}|${index}`),
   );
 }

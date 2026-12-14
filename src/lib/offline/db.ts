@@ -40,6 +40,8 @@ export interface Client {
   syncState: SyncState;
 }
 
+export type TakeoffSource = "dosificacion" | "materiales" | "receta";
+
 export interface Takeoff {
   id: string;
   projectId: string;
@@ -53,6 +55,8 @@ export interface Takeoff {
   total: number;
   subtotalPen: number;
   unitPricePen?: number;
+  source?: TakeoffSource;
+  sourceRef?: string;
   updatedAt: string;
   syncState: SyncState;
 }

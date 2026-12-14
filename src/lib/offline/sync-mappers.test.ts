@@ -100,6 +100,24 @@ describe("sync mappers", () => {
     expect(row).toMatchObject({ project_id: "p1", part_name: "Muro de soga", unit_price_pen: 1.4 });
     expect(row).not.toHaveProperty("syncState");
     expect(row).not.toHaveProperty("projectId");
+    expect(row).not.toHaveProperty("source");
+    expect(row).not.toHaveProperty("source_ref");
+  });
+
+  it.each(["dosificacion", "materiales", "receta"] as const)(
+    "round-trips takeoff source %s",
+    (source) => {
+      const sourced = { ...takeoff, source, sourceRef: "pedido-1" };
+      const row = takeoffToRow(sourced);
+      expect(row).toMatchObject({ source, source_ref: "pedido-1" });
+      expect(rowToTakeoff(row)).toEqual({ ...sourced, syncState: "synced" });
+    },
+  );
+
+  it("ignores invalid remote sources and empty references", () => {
+    const mapped = rowToTakeoff({ ...takeoffToRow(takeoff), source: "manual", source_ref: " " });
+    expect(mapped).not.toHaveProperty("source");
+    expect(mapped).not.toHaveProperty("sourceRef");
   });
 
   it("round-trips a project and a takeoff as synced records", () => {

@@ -2,7 +2,7 @@ import { Workbook } from "exceljs";
 import { describe, expect, it } from "vitest";
 import { MATERIALS } from "@/data/seed-rne";
 import { computeTakeoffLine } from "@/lib/calculators/takeoff";
-import { buildMetradoExcel, buildMetradoSheetModel, metradoFileName } from "./metrado-export";
+import { buildMetradoExcel, buildMetradoSheetModel, effectiveYield, metradoFileName } from "./metrado-export";
 
 type ModelInput = Parameters<typeof buildMetradoSheetModel>[0];
 type Measurement = ModelInput["takeoffs"][number];
@@ -46,6 +46,15 @@ function model(takeoffs: Measurement[], overrides: Partial<ModelInput> = {}) {
 }
 
 describe("modelo de la hoja de metrados", () => {
+  it.each(["dosificacion", "materiales", "receta"] as const)(
+    "usa el rendimiento unitario para filas de %s incluso con dimensiones o merma",
+    (source) => {
+      const row = measurement({ total: 7, wastePct: 5, source });
+      expect(effectiveYield(row, 37)).toBe(1);
+      expect(effectiveYield({ ...row, source: undefined }, 37)).toBe(37);
+    },
+  );
+
   it("coloca la carátula y encabezados en las seis primeras filas", () => {
     const { rows } = model([measurement()]);
     expect(rows.slice(0, 6).map(({ cells }) => cells)).toEqual([

@@ -2,6 +2,7 @@ import Dexie, { type Table } from "dexie";
 import { createLocalUuid, SAMPLE_PROJECT_KEY, type Meta, type Outbox, TrazzoDB } from "./db";
 import { DEFAULT_STUDIO_PROFILE } from "./profile";
 import { PROFILE_DIRTY } from "./profile-sync";
+import { DOSAGE_META_KEY } from "./dosage-state";
 import { DELETION_PREFIX, SYNC_OWNER } from "./sync-keys";
 import {
   GUEST_WORKSPACE,
@@ -15,7 +16,13 @@ const MOVING = "workspace:moving";
 const MOVE_DETAILS = "workspace:move-details";
 const GUEST_CHOICE = "workspace:guest-choice";
 const PROFILE_KEYS = ["professional:fullName", "professional:capNumber", PROFILE_DIRTY];
-const USER_META = ["assistant-history", "fees:customRates", SAMPLE_PROJECT_KEY, ...PROFILE_KEYS];
+const USER_META = [
+  "assistant-history",
+  "fees:customRates",
+  SAMPLE_PROJECT_KEY,
+  DOSAGE_META_KEY,
+  ...PROFILE_KEYS,
+];
 const SYNCABLE = [
   "projects",
   "takeoffs",
@@ -297,8 +304,8 @@ const countLabel = (count: number, one: string, many: string) =>
   count + " " + (count === 1 ? one : many);
 
 /**
- * What the guest space holds, naming only what exists. Recent cards, assistant
- * history or the studio profile alone are described generically, never as
+ * What the guest space holds, naming only what exists. Settings such as
+ * dosage, assistant history and the studio profile are described generically, never as
  * "0 proyectos, 0 cotizaciones y 0 visitas".
  */
 export function describeGuestData({
@@ -316,7 +323,7 @@ export function describeGuestData({
     documents && countLabel(documents, "documento", "documentos"),
   ].filter((part): part is string => Boolean(part));
   if (!parts.length) {
-    return "Hay datos guardados sin cuenta en este dispositivo (fichas recientes, historial del asistente o perfil del estudio).";
+    return "Hay datos guardados sin cuenta en este dispositivo (dosificación, fichas recientes, historial del asistente o perfil del estudio).";
   }
   const list = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(", ") + " y " + parts.at(-1);
   // Phrased so the list never has to agree in gender or number with a participle.

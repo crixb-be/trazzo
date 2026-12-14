@@ -44,7 +44,7 @@ describe("persistencia de dosificación", () => {
           label: "  " + longName,
         },
         steel: { bar: "constructor", pieceLength: 0, pieces: 12, wastePercent: 50 },
-        order: { reference: "  " + longName + "  " },
+        order: { id: longName, reference: "  " + longName + "  " },
       }),
     );
     expect(state).toMatchObject({
@@ -79,7 +79,7 @@ describe("persistencia de dosificación", () => {
         label: "x".repeat(80),
       },
       steel: { bar: "3/8", pieceLength: 3, pieces: 12, wastePercent: 50 },
-      order: { reference: "x".repeat(80), items: [] },
+      order: { id: "", reference: "x".repeat(80), items: [] },
     });
   });
 
@@ -121,6 +121,14 @@ describe("persistencia de dosificación", () => {
     ]);
   });
 
+  it.each([
+    ["  pedido-1  ", "pedido-1"],
+    ["  ", ""],
+    [123, ""],
+  ])("sanea el identificador del pedido %s", (id, expected) => {
+    expect(parseDosageState(JSON.stringify({ order: { id } })).order.id).toBe(expected);
+  });
+
   it("conserva hasta 100 partidas válidas", () => {
     const item = createOrderItem("mortero", "", "1 m³", [{ key: "arena-fina", quantity: 1 }]);
     const items = Array.from({ length: 105 }, (_, index) => ({ ...item, id: "partida-" + index }));
@@ -134,6 +142,7 @@ describe("persistencia de dosificación", () => {
     state.savedAt = createdAt;
     state.concrete.elements = 8;
     state.steel.label = "Vigas";
+    state.order.id = "pedido-1";
     state.order.reference = "Casa en Lima";
     state.order.items = [
       createOrderItem(

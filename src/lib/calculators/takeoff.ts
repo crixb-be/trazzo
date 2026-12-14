@@ -1,3 +1,4 @@
+import type { TakeoffSource } from "@/lib/offline/db";
 import { invalidResult, isFiniteNonNegative, type CalcResult } from "./types";
 
 export type TakeoffUnit = "m2" | "m3" | "und" | "bls" | "varilla" | string;
@@ -9,6 +10,7 @@ export interface TakeoffLineInput {
   width?: number;
   height?: number;
   quantity?: number;
+  source?: TakeoffSource;
   yieldFactor: number;
   wastePct: number;
   unitPrice: number;
@@ -33,6 +35,7 @@ function roundMoney(value: number): number {
 }
 
 function baseQuantity(input: TakeoffLineInput): number {
+  if (input.source) return input.quantity ?? 0;
   if (input.unit === "m2") return (input.length ?? 0) * (input.width ?? 0);
   if (input.unit === "m3") return (input.length ?? 0) * (input.width ?? 0) * (input.height ?? 0);
   return input.quantity ?? 0;
@@ -82,7 +85,12 @@ export function computeTakeoffLine(input: TakeoffLineInput): CalcResult<TakeoffL
   }
 
   const quantity = baseQuantity(input);
-  const total = takeoffTotal(quantity, input.yieldFactor, input.wastePct, input.unit);
+  const total = takeoffTotal(
+    quantity,
+    input.source ? 1 : input.yieldFactor,
+    input.wastePct,
+    input.unit,
+  );
   const values: TakeoffLineValues = {
     materialCode: input.materialCode,
     unit: input.unit,

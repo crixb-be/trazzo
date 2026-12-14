@@ -14,6 +14,7 @@ type Measurement = Pick<
   | "quantity"
   | "wastePct"
   | "total"
+  | "source"
 >;
 type Formula = { formula: string; result: number };
 type SheetCell = string | number | Formula | null;
@@ -47,15 +48,14 @@ const dateFormat = new Intl.DateTimeFormat("es-PE", {
   year: "numeric",
 });
 
-/**
- * Rows sent from calculators and recipes already hold the final material quantity
- * (no measurements and total equal to quantity). Applying the catalog yield again
- * would multiply it, e.g. 4 bricks × 37 und/m². Only measured rows use the yield.
- */
 export function effectiveYield(row: Measurement, catalogYield: number): number {
+  if (row.source) return 1;
+
+  // Legacy calculator and recipe rows have no source. Infer their final quantity
+  // from the stored total and the absence of dimensions.
   const measured = row.length > 0 || row.width > 0 || row.height > 0;
-  const alreadyFinal = Math.abs(row.total - row.quantity) <= 1e-9;
-  return !measured && alreadyFinal ? 1 : catalogYield;
+  const legacyFinalQuantity = !measured && Math.abs(row.total - row.quantity) <= 1e-9;
+  return legacyFinalQuantity ? 1 : catalogYield;
 }
 
 function groupMeasurements(takeoffs: readonly Measurement[], materials: readonly Material[]) {

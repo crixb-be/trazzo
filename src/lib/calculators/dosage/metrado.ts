@@ -1,6 +1,7 @@
-import type { Material } from "@/data/seed-rne";
+import { MATERIALS, type Material } from "@/data/seed-rne";
 import type { Takeoff } from "@/lib/offline/db";
-import { roundMaterialQuantity, type OrderItem } from "./order";
+import { isFiniteNonNegative } from "../types";
+import { consolidateOrder, type OrderItem } from "./order";
 import type { MaterialKey } from "./tables";
 
 export const DOSAGE_TO_CATALOG: Record<MaterialKey, string | null> = {
@@ -20,36 +21,58 @@ export const DOSAGE_TO_CATALOG: Record<MaterialKey, string | null> = {
   agua: null,
 };
 
-export function orderItemTakeoffs(
-  items: readonly OrderItem[],
-  catalog: readonly Material[],
-): Omit<Takeoff, "id" | "projectId" | "updatedAt" | "syncState">[] {
-  const materials = new Map(catalog.map((material) => [material.code, material]));
-  return items.flatMap((item) =>
-    item.materials.flatMap(({ key, quantity }) => {
-      const code = DOSAGE_TO_CATALOG[key];
-      if (code === null || quantity === 0) return [];
-      const material = materials.get(code);
-      if (!material) throw new Error(`Material no disponible en el catálogo: ${code}.`);
-      const total = roundMaterialQuantity(key, quantity);
-      if (total === 0) return [];
-      const subtotalPen = Math.round(total * material.ref_price_pen * 100) / 100;
-      if (!Number.isFinite(subtotalPen)) throw new Error("El costo está fuera de rango.");
+export interface DosageOrder {
+  id: string;
+  reference: string;
+  items: readonly OrderItem[];
+}
 
-      return [
-        {
-          partName: `${item.label} · ${material.name}`,
-          materialCode: code,
-          length: 0,
-          width: 0,
-          height: 0,
-          quantity: total,
-          total,
-          wastePct: 0,
-          unitPricePen: material.ref_price_pen,
-          subtotalPen,
-        },
-      ];
-    }),
-  );
+export function resolveOrderCatalog(
+  live: readonly Material[],
+  seed: readonly Material[] = MATERIALS,
+): Material[] {
+  const materials = new Map(seed.map((material) => [material.code, material]));
+  for (const material of live) {
+    if (isFiniteNonNegative(material.ref_price_pen)) materials.set(material.code, material);
+  }
+  return Object.values(DOSAGE_TO_CATALOG).flatMap((code) => {
+    const material = code === null ? undefined : materials.get(code);
+    return material ? [material] : [];
+  });
+}
+
+export function orderTakeoffSubtotal(total: number, unitPricePen: number): number {
+  const subtotalPen = Math.round(total * unitPricePen * 100) / 100;
+  if (!Number.isFinite(subtotalPen)) throw new Error("El costo está fuera de rango.");
+  return subtotalPen;
+}
+
+export function orderTakeoffs(
+  { id, reference, items }: DosageOrder,
+  catalog: readonly Material[],
+): (Omit<Takeoff, "id" | "projectId" | "updatedAt" | "syncState"> & { unitPricePen: number })[] {
+  const materials = new Map(catalog.map((material) => [material.code, material]));
+  const name = reference.trim() || "Pedido de obra";
+  return consolidateOrder(items).flatMap(({ key, quantity }) => {
+    const code = DOSAGE_TO_CATALOG[key];
+    if (code === null) return [];
+    const material = materials.get(code);
+    if (!material) throw new Error(`Material no disponible en el catálogo: ${code}.`);
+    return [
+      {
+        partName: `${name} · ${material.name}`,
+        materialCode: code,
+        length: 0,
+        width: 0,
+        height: 0,
+        quantity,
+        total: quantity,
+        wastePct: 0,
+        unitPricePen: material.ref_price_pen,
+        subtotalPen: orderTakeoffSubtotal(quantity, material.ref_price_pen),
+        source: "dosificacion",
+        sourceRef: id,
+      },
+    ];
+  });
 }

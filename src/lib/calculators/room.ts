@@ -114,6 +114,7 @@ export function roomPartTakeoffs(
       quantity: row.quantity,
       total: row.quantity,
       wastePct: 0,
+      source: "receta",
       unitPricePen: material.ref_price_pen,
       subtotalPen,
     };

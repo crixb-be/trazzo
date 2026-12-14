@@ -1,5 +1,8 @@
 import "fake-indexeddb/auto";
+import { DEFAULT_DOSAGE_STATE } from "@/lib/calculators/dosage/storage";
+import { createOrderItem } from "@/lib/calculators/dosage/order";
 import { db } from "./db";
+import { DOSAGE_META_KEY, loadDosageState, saveDosageState } from "./dosage-state";
 import { deleteClient } from "./clients";
 import { DEFAULT_BUDGET_SETTINGS } from "@/data/apu-defaults";
 import { describe, expect, it, vi } from "vitest";
@@ -167,6 +170,60 @@ describe("backup file", () => {
       expect(await importBackup(file.backup, "free")).toEqual({ ok: true });
       const restored = await database.clients.get(client.id);
       expect(Date.parse(restored!.updatedAt)).toBeGreaterThan(Date.parse(deletion!.createdAt));
+    } finally {
+      await database.delete();
+    }
+  });
+
+  it("restores takeoff provenance and dosage state from an exported JSON backup", async () => {
+    const database = db!;
+    const [project] = contents.projects;
+    const item = createOrderItem("concreto", "Zapatas", "1 m³", [
+      { key: "cemento", quantity: 1.2 },
+    ]);
+    const dosage = {
+      ...DEFAULT_DOSAGE_STATE,
+      order: { id: "pedido-1", reference: project.name, items: [item] },
+    };
+    const takeoff = {
+      id: "t1",
+      projectId: project.id,
+      partName: "Casa Lima · Cemento",
+      materialCode: "cemento-portland-tipo-i",
+      length: 0,
+      width: 0,
+      height: 0,
+      quantity: 2,
+      total: 2,
+      wastePct: 0,
+      subtotalPen: 60,
+      unitPricePen: 30,
+      source: "dosificacion" as const,
+      sourceRef: dosage.order.id,
+      updatedAt: project.updatedAt,
+      syncState: "synced" as const,
+    };
+    try {
+      await database.open();
+      await database.projects.put(project);
+      await database.takeoffs.put(takeoff);
+      await saveDosageState(database, dosage);
+      const parsed = parseBackup(JSON.stringify(await exportBackup()));
+      if (!parsed.ok) throw new Error(parsed.error);
+      expect(parsed.backup.takeoffs).toEqual([takeoff]);
+      expect(parsed.backup.meta).toContainEqual({
+        key: DOSAGE_META_KEY,
+        value: JSON.stringify(dosage),
+      });
+
+      await database.delete();
+      await database.open();
+      expect(await importBackup(parsed.backup, "free")).toEqual({ ok: true });
+      expect(await database.takeoffs.get(takeoff.id)).toMatchObject({
+        source: takeoff.source,
+        sourceRef: takeoff.sourceRef,
+      });
+      await expect(loadDosageState(database)).resolves.toEqual(dosage);
     } finally {
       await database.delete();
     }

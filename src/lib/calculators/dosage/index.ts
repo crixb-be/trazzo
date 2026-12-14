@@ -5,5 +5,6 @@ export * from "./masonry";
 export * from "./steel";
 export * from "./order";
 export * from "./dispatch";
+export * from "./metrado";
 export * from "./summary";
 export * from "./storage";

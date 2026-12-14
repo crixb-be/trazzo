@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Button, confirmDialog, toast } from "@/components/ui";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react";
+import { Button, LoadingState, confirmDialog, toast } from "@/components/ui";
 import { ClipboardText, Cube, LineSegments, PaintRoller, Wall } from "@/components/ui/icons";
 import {
   DEFAULT_DOSAGE_STATE,
   DOSAGE_KINDS,
-  DOSAGE_STORAGE_KEY,
   ORDER_ITEM_LIMIT,
-  parseDosageState,
-  serializeDosageState,
+  createDosageOrderId,
   type DosageState,
   type OrderItem,
 } from "@/lib/calculators/dosage";
+import type { TrazzoDB } from "@/lib/offline/db";
+import { loadDosageState, saveDosageState } from "@/lib/offline/dosage-state";
+import { getActiveDatabase, subscribeWorkspace } from "@/lib/offline/workspace";
 import { ConcretePanel } from "./ConcretePanel";
 import { MasonryPanel } from "./MasonryPanel";
 import { MortarPanel } from "./MortarPanel";
@@ -29,56 +38,77 @@ const TABS = [
 const { concrete, mortar, masonry, steel } = DEFAULT_DOSAGE_STATE;
 const DEFAULT_INPUTS = { concrete, mortar, masonry, steel };
 
-function persist(state: DosageState): DosageState | null {
-  try {
-    const saved = { ...state, savedAt: new Date().toISOString() };
-    localStorage.setItem(DOSAGE_STORAGE_KEY, serializeDosageState(saved));
-    return saved;
-  } catch {
-    return null;
-  }
+export function DosageCalculator() {
+  const local = useSyncExternalStore(subscribeWorkspace, getActiveDatabase, () => null);
+  return local ? (
+    <WorkspaceDosageCalculator key={local.name} local={local} />
+  ) : (
+    <LoadingState label="Cargando dosificación…" />
+  );
 }
 
-export function DosageCalculator() {
+function WorkspaceDosageCalculator({ local }: { local: TrazzoDB }) {
   const [state, setState] = useState(DEFAULT_DOSAGE_STATE);
+  const [loading, setLoading] = useState(true);
   const lastSaved = useRef(DEFAULT_DOSAGE_STATE);
-  const pending = useRef<DosageState | null>(null);
+  const pending = useRef<{ local: TrazzoDB; state: DosageState } | null>(null);
+  const saving = useRef<Promise<void> | undefined>(undefined);
   const [resetVersion, setResetVersion] = useState(0);
   const id = useId();
   const orderId = id + "-pedido";
 
-  useEffect(() => {
-    try {
-      lastSaved.current = parseDosageState(localStorage.getItem(DOSAGE_STORAGE_KEY));
-      setState(lastSaved.current);
-    } catch {
-      // El almacenamiento local puede estar deshabilitado.
-    }
-    function flushPending() {
-      if (!pending.current) return;
-      persist(pending.current);
-      pending.current = null;
-    }
-    window.addEventListener("pagehide", flushPending);
-    return () => {
-      window.removeEventListener("pagehide", flushPending);
-      flushPending();
-    };
+  const flushPending = useCallback(() => {
+    const write = pending.current;
+    if (!write) return saving.current;
+    pending.current = null;
+    const saved = { ...write.state, savedAt: new Date().toISOString() };
+    saving.current = saveDosageState(write.local, saved)
+      .then(() => {
+        lastSaved.current = saved;
+        setState((current) => (current === write.state ? saved : current));
+      })
+      .catch(() => {
+        // Local storage may be unavailable.
+      });
+    return saving.current;
   }, []);
 
   useEffect(() => {
-    if (state === DEFAULT_DOSAGE_STATE || state === lastSaved.current) return;
-    pending.current = state;
-    const timer = window.setTimeout(() => {
-      if (pending.current !== state) return;
-      pending.current = null;
-      const saved = persist(state);
-      if (!saved) return;
-      lastSaved.current = saved;
-      setState((current) => (current === state ? saved : current));
-    }, 400);
+    let active = true;
+    void loadDosageState(local)
+      .then((saved) => {
+        if (!active) return;
+        lastSaved.current = saved;
+        setState(saved);
+      })
+      .catch(() => {
+        if (active) toast("No se pudo abrir la dosificación guardada.", "error");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    function flushWhenHidden() {
+      if (document.visibilityState === "hidden") void flushPending();
+    }
+    const unsubscribe = subscribeWorkspace(flushPending);
+    window.addEventListener("pagehide", flushPending);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("pagehide", flushPending);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      void flushPending();
+    };
+  }, [flushPending, local]);
+
+  useEffect(() => {
+    if (loading || state === lastSaved.current) return;
+    pending.current = { local, state };
+    const timer = window.setTimeout(flushPending, 400);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [flushPending, loading, local, state]);
 
   function selectTab(activeTab: DosageState["activeTab"]) {
     setState((current) => (current.activeTab === activeTab ? current : { ...current, activeTab }));
@@ -126,10 +156,18 @@ export function DosageCalculator() {
       toast("El pedido admite hasta 100 partidas.", "info");
       return;
     }
+    const newId = state.order.id || createDosageOrderId();
     setState((current) =>
       current.order.items.length >= ORDER_ITEM_LIMIT
         ? current
-        : { ...current, order: { ...current.order, items: [...current.order.items, item] } },
+        : {
+            ...current,
+            order: {
+              ...current.order,
+              id: current.order.id || newId,
+              items: [...current.order.items, item],
+            },
+          },
     );
     toast("Agregado a la lista de pedido", "ok");
   }
@@ -140,6 +178,8 @@ export function DosageCalculator() {
       order: { ...current.order, items: current.order.items.filter(({ id }) => id !== itemId) },
     }));
   }
+
+  if (loading) return <LoadingState label="Cargando dosificación…" />;
 
   const panels = {
     concreto: (
@@ -241,7 +281,7 @@ export function DosageCalculator() {
         }
         onRemove={removeItem}
         onClear={() =>
-          setState((current) => ({ ...current, order: { ...current.order, items: [] } }))
+          setState((current) => ({ ...current, order: { ...current.order, id: "", items: [] } }))
         }
       />
     </div>

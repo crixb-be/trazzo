@@ -15,6 +15,18 @@ describe("takeoff calculators", () => {
     expect(result.values.subtotalPen).toBe(132);
   });
 
+  it("mantiene la cantidad de una fila de dosificación al editar el precio de un agregado", () => {
+    const result = computeTakeoffLine({
+      unit: "m3",
+      source: "dosificacion",
+      quantity: 1.13,
+      yieldFactor: 1.2,
+      wastePct: 0,
+      unitPrice: 70,
+    });
+    expect(result.values).toMatchObject({ quantity: 1.13, total: 1.13, subtotalPen: 79.1 });
+  });
+
   it("rounds bags upwards", () => {
     const result = computeTakeoffLine({
       unit: "bls",

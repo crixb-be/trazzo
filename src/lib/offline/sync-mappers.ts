@@ -82,6 +82,8 @@ export function takeoffToRow(takeoff: Takeoff): Row {
     total: takeoff.total,
     subtotal_pen: takeoff.subtotalPen,
     unit_price_pen: takeoff.unitPricePen ?? null,
+    ...(takeoff.source !== undefined ? { source: takeoff.source } : {}),
+    ...(takeoff.sourceRef !== undefined ? { source_ref: takeoff.sourceRef } : {}),
     updated_at: takeoff.updatedAt,
   };
 }
@@ -105,6 +107,12 @@ export function rowToTakeoff(row: Row): Takeoff | null {
   };
   if (row.unit_price_pen !== null && row.unit_price_pen !== undefined) {
     takeoff.unitPricePen = numeric(row.unit_price_pen);
+  }
+  if (row.source === "dosificacion" || row.source === "materiales" || row.source === "receta") {
+    takeoff.source = row.source;
+  }
+  if (typeof row.source_ref === "string" && row.source_ref.trim()) {
+    takeoff.sourceRef = row.source_ref;
   }
   return takeoff;
 }

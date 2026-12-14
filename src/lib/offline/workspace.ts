@@ -3,7 +3,7 @@ import { ensureSeeded, TrazzoDB } from "./db";
 export const GUEST_WORKSPACE = "guest";
 export const WORKSPACE_OWNER = "workspace:owner";
 const STORAGE_KEY = "trazzo-workspace";
-const listeners = new Set<() => void>();
+const listeners = new Set<() => void | Promise<void>>();
 let active: TrazzoDB | undefined;
 let activeId = GUEST_WORKSPACE;
 let activated = false;
@@ -37,7 +37,7 @@ export function getActiveDatabase(): TrazzoDB {
   return (active ??= new TrazzoDB(workspaceDbName(activeId)));
 }
 
-export function subscribeWorkspace(listener: () => void): () => void {
+export function subscribeWorkspace(listener: () => void | Promise<void>): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -66,7 +66,6 @@ export function activateWorkspace(id: string): Promise<string> {
       }
       active = next;
       activeId = id;
-      if (next !== previous) previous.close();
       try {
         window.localStorage.setItem(STORAGE_KEY, id);
       } catch {
@@ -74,7 +73,12 @@ export function activateWorkspace(id: string): Promise<string> {
       }
       if (!activated || next !== previous) {
         activated = true;
-        for (const listener of listeners) listener();
+        try {
+          // Allow listeners to flush pending writes against the previous database.
+          await Promise.all([...listeners].map((listener) => listener()));
+        } finally {
+          if (next !== previous) previous.close();
+        }
       }
       return id;
     });

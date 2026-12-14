@@ -22,6 +22,7 @@ import { projectChecklistSchema } from "@/lib/projects/checklist-schema";
 import { siteLogSchema } from "@/lib/projects/site-log";
 import { scheduleSync } from "./sync";
 import { clientSchema } from "./client-schema";
+import { DOSAGE_META_KEY } from "./dosage-state";
 import { DELETION_PREFIX } from "./sync-keys";
 
 /**
@@ -33,6 +34,7 @@ export const BACKUP_VERSION = 1;
 
 /** Device-only settings worth carrying to another phone. */
 const META_KEYS = [
+  DOSAGE_META_KEY,
   "relation-matrix",
   "professional:fullName",
   "professional:capNumber",

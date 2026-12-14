@@ -1,9 +1,16 @@
 import Dexie from "dexie";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createOrderItem } from "@/lib/calculators/dosage/order";
+import {
+  DEFAULT_DOSAGE_STATE,
+  LEGACY_DOSAGE_STORAGE_KEY,
+  serializeDosageState,
+} from "@/lib/calculators/dosage/storage";
 import { siteLogDraftKey } from "@/lib/projects/site-log-drafts";
 import { db, type Project, TrazzoDB } from "./db";
 import { deleteLocalCopy } from "./delete-local-copy";
+import { DOSAGE_META_KEY, loadDosageState, saveDosageState } from "./dosage-state";
 import { DEFAULT_STUDIO_PROFILE } from "./profile";
 import { DELETION_PREFIX, SYNC_OWNER } from "./sync-keys";
 import {
@@ -117,11 +124,64 @@ describe("local workspaces", () => {
     }
   });
 
+  it("imports legacy dosage only into the guest workspace and assigns a stable order ID", async () => {
+    const item = createOrderItem("concreto", "Zapatas", "1 m³", [
+      { key: "cemento", quantity: 1.2 },
+    ]);
+    const legacy = JSON.stringify({ order: { reference: "Lima", items: [item] } });
+    storage.setItem(LEGACY_DOSAGE_STORAGE_KEY, legacy);
+
+    await activateWorkspace(user);
+    const account = getActiveDatabase();
+    await expect(loadDosageState(account)).resolves.toEqual(DEFAULT_DOSAGE_STATE);
+    expect(await account.meta.get(DOSAGE_META_KEY)).toBeUndefined();
+    expect(storage.getItem(LEGACY_DOSAGE_STORAGE_KEY)).toBe(legacy);
+
+    await activateWorkspace(guest);
+    const guestDb = getActiveDatabase();
+    const migrated = await loadDosageState(guestDb);
+    expect(migrated.order).toEqual({ id: expect.any(String), reference: "Lima", items: [item] });
+    expect(migrated.order.id).not.toBe("");
+    expect(storage.getItem(LEGACY_DOSAGE_STORAGE_KEY)).toBeNull();
+    expect(await guestDb.meta.get(DOSAGE_META_KEY)).toEqual({
+      key: DOSAGE_META_KEY,
+      value: serializeDosageState(migrated),
+    });
+
+    storage.setItem(
+      LEGACY_DOSAGE_STORAGE_KEY,
+      JSON.stringify({ order: { reference: "Otra obra" } }),
+    );
+    await expect(loadDosageState(guestDb)).resolves.toEqual(migrated);
+    expect(storage.getItem(LEGACY_DOSAGE_STORAGE_KEY)).not.toBeNull();
+
+    await activateWorkspace(user);
+    await expect(loadDosageState(getActiveDatabase())).resolves.toEqual(DEFAULT_DOSAGE_STATE);
+  });
+
+  it("lets a workspace change flush its pending dosage write before closing the database", async () => {
+    const local = getActiveDatabase();
+    const state = { ...DEFAULT_DOSAGE_STATE, order: { id: "", reference: "Obra Grau", items: [] } };
+    const stop = subscribeWorkspace(() => saveDosageState(local, state));
+    try {
+      await activateWorkspace(user);
+      expect(local.isOpen()).toBe(false);
+      expect(await getActiveDatabase().meta.get(DOSAGE_META_KEY)).toBeUndefined();
+      await expect(loadDosageState(source)).resolves.toEqual(state);
+    } finally {
+      stop();
+    }
+  });
+
   it("deletes a local copy only after confirmation, offering to sync and recounting first", async () => {
     await activateWorkspace(user);
     const local = getActiveDatabase();
     await local.projects.put(project);
     await local.outbox.add({ table: "projects", op: "upsert", payload: project, createdAt: older });
+    await saveDosageState(local, {
+      ...DEFAULT_DOSAGE_STATE,
+      order: { id: "", reference: "Dosificación privada", items: [] },
+    });
     storage.setItem(workspaceStorageKey(EXPEDIENTE_CHECKLIST_KEY), "account");
     storage.setItem(EXPEDIENTE_CHECKLIST_KEY, "guest");
     const signOut = vi.fn(async () => undefined);
@@ -136,6 +196,7 @@ describe("local workspaces", () => {
     expect(await deleteLocalCopy(user, { confirm, sync, signOut })).toBe(false);
     expect(signOut).not.toHaveBeenCalled();
     expect(await local.projects.get(project.id)).toEqual(project);
+    expect((await loadDosageState(local)).order.reference).toBe("Dosificación privada");
     expect(await deleteLocalCopy(user, { confirm, sync, signOut })).toBe(true);
     expect(confirm.mock.calls).toEqual([[1], [1], [0]]);
     expect(sync).toHaveBeenCalledOnce();
@@ -143,6 +204,9 @@ describe("local workspaces", () => {
     expect(await Dexie.exists(workspaceDbName(user))).toBe(false);
     expect(storage.getItem(workspaceStorageKey(EXPEDIENTE_CHECKLIST_KEY, user))).toBeNull();
     expect(storage.getItem(EXPEDIENTE_CHECKLIST_KEY)).toBe("guest");
+
+    await activateWorkspace(user);
+    expect(await getActiveDatabase().meta.get(DOSAGE_META_KEY)).toBeUndefined();
   });
 });
 
@@ -191,6 +255,21 @@ describe("guest reconciliation", () => {
       offer: false,
       data: { hasData: false },
     });
+  });
+
+  it("offers and moves guest dosage with consent without queueing it for sync", async () => {
+    const state = { ...DEFAULT_DOSAGE_STATE, order: { id: "", reference: "Lima", items: [] } };
+    await saveDosageState(source, state);
+    await expect(reconcileGuestOnSignIn(user)).resolves.toMatchObject({
+      offer: true,
+      data: { hasData: true },
+    });
+    expect(await target.meta.get(DOSAGE_META_KEY)).toBeUndefined();
+
+    await chooseGuestData(user, "move");
+    expect(await source.meta.get(DOSAGE_META_KEY)).toBeUndefined();
+    await expect(loadDosageState(target)).resolves.toEqual(state);
+    expect(await target.outbox.count()).toBe(0);
   });
 
   it("offers and moves local documents without queueing them for sync", async () => {

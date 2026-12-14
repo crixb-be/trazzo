@@ -11,12 +11,12 @@ import {
   formatMaterialQuantity,
   orderFingerprint,
   orderSummary,
+  resolveOrderCatalog,
   type ConsolidatedLine,
   type DosageState,
 } from "@/lib/calculators/dosage";
-import { MATERIALS } from "@/data/seed-rne";
-import { useProjects } from "@/lib/offline/hooks";
-import { isOrderSentToProject, sendOrderToProject } from "@/lib/offline/order-dispatch";
+import { useMaterials, useProjects } from "@/lib/offline/hooks";
+import { getOrderDispatchStatus, sendOrderToProject } from "@/lib/offline/order-dispatch";
 import { CopyResultButton } from "../CalculatorResult";
 
 function OrderTable({ materials }: { materials: ConsolidatedLine[] }) {
@@ -59,45 +59,53 @@ function OrderTable({ materials }: { materials: ConsolidatedLine[] }) {
   );
 }
 
-function SendOrderToMetrado({ id, items }: { id: string; items: DosageState["order"]["items"] }) {
+function SendOrderToMetrado({ id, order }: { id: string; order: DosageState["order"] }) {
   const projects = useProjects();
+  const liveMaterials = useMaterials();
+  const catalog = useMemo(() => resolveOrderCatalog(liveMaterials), [liveMaterials]);
   const [projectId, setProjectId] = useState("");
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
   const project = projects?.find(({ id }) => id === projectId);
-  const fingerprint = useMemo(() => orderFingerprint(items), [items]);
-  const alreadySent = useLiveQuery(
-    async () => {
-      if (!project) return false;
-      try {
-        return await isOrderSentToProject(project.id, items, MATERIALS);
-      } catch {
-        return false;
-      }
-    },
-    [project?.id, fingerprint],
-    false,
+  const fingerprint = useMemo(() => orderFingerprint(order.items), [order.items]);
+  const catalogSignature = useMemo(
+    () =>
+      JSON.stringify(catalog.map(({ code, name, ref_price_pen }) => [code, name, ref_price_pen])),
+    [catalog],
   );
+  const queryKey = JSON.stringify([
+    project?.id,
+    order.id,
+    fingerprint,
+    order.reference,
+    catalogSignature,
+  ]);
+  const dispatch = useLiveQuery(async () => {
+    if (!project) return undefined;
+    const status = await getOrderDispatchStatus(project.id, order, catalog).catch(
+      () => "error" as const,
+    );
+    return { key: queryKey, status };
+  }, [queryKey]);
+  const status = dispatch?.key === queryKey ? dispatch.status : undefined;
+  const canSend = status === "new" || status === "outdated";
 
   async function send() {
-    if (!project || sending || alreadySent) return;
+    if (!project || sending || !canSend) return;
     setSending(true);
     setNotice(undefined);
     try {
-      const result = await sendOrderToProject(project.id, items, MATERIALS);
+      const result = await sendOrderToProject(project.id, order, catalog);
       if (result.status === "empty") {
         setNotice({ text: "El pedido no tiene materiales para enviar.", error: true });
         return;
       }
       const { projectName } = result;
-      if (result.status === "duplicate") {
-        setNotice({
-          text: `Este pedido ya se envió a «${projectName}». Modifica cantidades o partidas de la lista para enviarlo de nuevo.`,
-          error: true,
-        });
-        return;
+      if (result.status === "sent") {
+        setNotice({ text: `Partidas enviadas a «${projectName}». Revisa precios en Metrados.` });
+      } else if (result.status === "updated") {
+        setNotice({ text: `Metrados de «${projectName}» actualizado con el pedido.` });
       }
-      setNotice({ text: `Partidas enviadas a «${projectName}». Revisa precios en Metrados.` });
     } catch {
       setNotice({
         text: "No se pudieron enviar las partidas. Verifica el catálogo y que el proyecto exista.",
@@ -107,6 +115,13 @@ function SendOrderToMetrado({ id, items }: { id: string; items: DosageState["ord
       setSending(false);
     }
   }
+
+  const buttonLabel =
+    status === "current"
+      ? "Metrados al día"
+      : status === "outdated"
+        ? "Actualizar en Metrados"
+        : "Enviar a metrado";
 
   return (
     <div className="dos-metrado">
@@ -140,19 +155,26 @@ function SendOrderToMetrado({ id, items }: { id: string; items: DosageState["ord
         <Button
           type="button"
           variant="primary"
-          disabled={sending || !project || alreadySent}
+          disabled={sending || !canSend}
           onClick={() => void send()}
         >
           <ExternalLink size={16} aria-hidden="true" />
-          {sending ? "Enviando…" : "Enviar a metrado"}
+          {sending ? "Enviando…" : buttonLabel}
         </Button>
       </div>
       <p className="small muted">
-        Se envían cemento, agregados, ladrillo y acero con desperdicio incluido; el agua no se
-        envía.
+        Se envía una partida por material con el total redondeado de la lista (desperdicio
+        incluido); el agua no se envía. Al actualizar se conservan los precios que hayas editado en
+        Metrados.
       </p>
-      <p className={notice?.error ? "small field-error" : "small"} role="status">
-        {notice?.text ?? (alreadySent ? "Estas partidas ya se enviaron a este proyecto." : "")}
+      <p
+        className={notice?.error || status === "error" ? "small field-error" : "small"}
+        role="status"
+      >
+        {status === "error"
+          ? "No se pudo verificar el envío. Revisa el catálogo."
+          : (notice?.text ??
+            (status === "empty" ? "El pedido no tiene materiales para enviar." : ""))}
       </p>
     </div>
   );
@@ -262,7 +284,7 @@ export function OrderList({
           Vaciar lista
         </Button>
       </div>
-      {items.length > 0 && <SendOrderToMetrado id={id + "-proyecto"} items={items} />}
+      {items.length > 0 && <SendOrderToMetrado id={id + "-proyecto"} order={order} />}
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderDispatchTakeoffId, orderDispatchTakeoffIds, orderFingerprint } from "./dispatch";
+import { orderFingerprint, orderTakeoffId } from "./dispatch";
 import { createOrderItem } from "./order";
 
 const concrete = createOrderItem("concreto", "Zapatas", "1 m³", [
@@ -44,17 +44,17 @@ describe("huella del pedido", () => {
 });
 
 describe("identificadores de partidas enviadas", () => {
-  it("genera UUID de versión 8 estables y distintos por proyecto e índice", () => {
-    const fingerprint = orderFingerprint([concrete, steel]);
-    const ids = orderDispatchTakeoffIds("proyecto-1", fingerprint, 3);
-    const others = orderDispatchTakeoffIds("proyecto-2", fingerprint, 3);
-
-    expect(ids).toHaveLength(3);
-    for (const id of [...ids, ...others]) {
-      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-    }
-    expect(new Set([...ids, ...others]).size).toBe(6);
-    expect(orderDispatchTakeoffIds("proyecto-1", fingerprint, 3)).toEqual(ids);
-    expect(orderDispatchTakeoffId("proyecto-1", fingerprint, 1)).toBe(ids[1]);
+  it("genera UUID de versión 8 estables y distintos por proyecto, pedido y material", () => {
+    const id = orderTakeoffId("proyecto-1", "pedido-1", "cemento");
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(orderTakeoffId("proyecto-1", "pedido-1", "cemento")).toBe(id);
+    expect(
+      new Set([
+        id,
+        orderTakeoffId("proyecto-2", "pedido-1", "cemento"),
+        orderTakeoffId("proyecto-1", "pedido-2", "cemento"),
+        orderTakeoffId("proyecto-1", "pedido-1", "arena"),
+      ]).size,
+    ).toBe(4);
   });
 });

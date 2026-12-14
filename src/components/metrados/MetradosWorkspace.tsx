@@ -241,7 +241,12 @@ export function MetradosWorkspace() {
           const sourceBudget = await localDb.budgets.get({ projectId: activeProject.id });
           const keys = new Map<string, string>();
           for (const line of lines) {
-            const duplicated = await saveTakeoff({ ...line, id: undefined, projectId: project.id });
+            const duplicated = await saveTakeoff({
+              ...line,
+              id: undefined,
+              projectId: project.id,
+              sourceRef: undefined,
+            });
             keys.set(budgetPartida(line).key, budgetPartida(duplicated).key);
           }
           if (sourceBudget) {
