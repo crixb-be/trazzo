@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Button, Card, Input, confirmDialog, toast } from "@/components/ui";
 import { ExternalLink, Trash2 } from "@/components/ui/icons";
 import {
@@ -8,15 +9,14 @@ import {
   consolidateOrder,
   formatDosageNumber as format,
   formatMaterialQuantity,
+  orderFingerprint,
   orderSummary,
   type ConsolidatedLine,
   type DosageState,
 } from "@/lib/calculators/dosage";
 import { MATERIALS } from "@/data/seed-rne";
-import { orderItemTakeoffs } from "@/lib/calculators/dosage/metrado";
-import { db } from "@/lib/offline/db";
 import { useProjects } from "@/lib/offline/hooks";
-import { saveTakeoff } from "@/lib/offline/repositories";
+import { isOrderSentToProject, sendOrderToProject } from "@/lib/offline/order-dispatch";
 import { CopyResultButton } from "../CalculatorResult";
 
 function OrderTable({ materials }: { materials: ConsolidatedLine[] }) {
@@ -63,34 +63,40 @@ function SendOrderToMetrado({ id, items }: { id: string; items: DosageState["ord
   const projects = useProjects();
   const [projectId, setProjectId] = useState("");
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
   const project = projects?.find(({ id }) => id === projectId);
-  const signature = JSON.stringify([projectId, items]);
-  const alreadySent = sent.has(signature);
+  const fingerprint = useMemo(() => orderFingerprint(items), [items]);
+  const alreadySent = useLiveQuery(
+    async () => {
+      if (!project) return false;
+      try {
+        return await isOrderSentToProject(project.id, items, MATERIALS);
+      } catch {
+        return false;
+      }
+    },
+    [project?.id, fingerprint],
+    false,
+  );
 
   async function send() {
-    const localDb = db;
-    if (!localDb || !project || sending || alreadySent) return;
+    if (!project || sending || alreadySent) return;
     setSending(true);
     setNotice(undefined);
     try {
-      const rows = orderItemTakeoffs(items, MATERIALS);
-      if (!rows.length) {
+      const result = await sendOrderToProject(project.id, items, MATERIALS);
+      if (result.status === "empty") {
         setNotice({ text: "El pedido no tiene materiales para enviar.", error: true });
         return;
       }
-      const projectName = await localDb.transaction(
-        "rw",
-        [localDb.projects, localDb.takeoffs, localDb.outbox],
-        async () => {
-          const current = await localDb.projects.get(project.id);
-          if (!current) throw new Error("El proyecto no existe.");
-          for (const row of rows) await saveTakeoff({ ...row, projectId: current.id });
-          return current.name;
-        },
-      );
-      setSent((previous) => new Set(previous).add(signature));
+      const { projectName } = result;
+      if (result.status === "duplicate") {
+        setNotice({
+          text: `Este pedido ya se envió a «${projectName}». Modifica cantidades o partidas de la lista para enviarlo de nuevo.`,
+          error: true,
+        });
+        return;
+      }
       setNotice({ text: `Partidas enviadas a «${projectName}». Revisa precios en Metrados.` });
     } catch {
       setNotice({
