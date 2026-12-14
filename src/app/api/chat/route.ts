@@ -12,7 +12,10 @@ import { createClient } from "@/lib/supabase/server";
 import { streamClaudeAnswer, type ChatTurn } from "@/lib/ai/anthropic";
 import { GEMINI_MODEL, providerKey, selectProvider } from "@/lib/ai/provider";
 import {
+  AI_BURST_PER_MINUTE,
+  aiQuotaUnavailable,
   aiRateLimiter,
+  checkAiLimit,
   dailyLimits,
   dailyQuotaExceeded,
   MAX_GEMINI_OUTPUT_TOKENS,
@@ -24,7 +27,12 @@ import { retrieve } from "@/lib/rag/retrieve";
 import { expandColloquialQuery } from "@/lib/search/colloquial";
 import { buildLocalAnswer, buildSystemPrompt, NO_RESULT_ANSWER } from "@/lib/rag/prompt";
 import { isOwnerAccount } from "@/lib/plans/owner";
-import { queriesUsedToday, resolveEffectivePlan, usageDay } from "@/lib/plans/plans";
+import {
+  queriesUsedToday,
+  resolveEffectivePlan,
+  usageDay,
+  type PlanProfileRow,
+} from "@/lib/plans/plans";
 
 export const runtime = "nodejs";
 
@@ -69,6 +77,55 @@ function getMessageText(message: z.infer<typeof messageSchema>): string {
     .trim();
 }
 
+const quotaProfileColumns =
+  "plan, student_verified, subscription_expires_at, ai_queries_used, ai_queries_day";
+
+function accountDailyLimit(
+  profile: PlanProfileRow | null,
+  limits: ReturnType<typeof dailyLimits>,
+  owner: boolean,
+  previewFree: boolean,
+  now?: Date,
+): number {
+  const planLimit = limits[owner ? "pro" : resolveEffectivePlan(profile, now)];
+  return previewFree ? Math.min(limits.free, planLimit) : planLimit;
+}
+
+async function hasDailyQuotaLeft(
+  admin: ReturnType<typeof createAdminClient>,
+  key: string,
+  userId: string | undefined,
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  owner: boolean,
+  previewFree: boolean,
+): Promise<boolean> {
+  const limits = dailyLimits();
+  const profileClient = admin ?? supabase;
+  if (profileClient && userId) {
+    const query = profileClient.from("profiles").select(quotaProfileColumns).eq("id", userId);
+    const { data: profile, error } = await (admin ? query.single() : query.maybeSingle());
+    if (error) throw error;
+
+    const now = new Date();
+    const limit = accountDailyLimit(profile, limits, owner, previewFree, now);
+    return (
+      queriesUsedToday(profile, now) < limit &&
+      (admin !== null || aiRateLimiter.peekDaily(key, limit, now.getTime()))
+    );
+  }
+  if (admin) {
+    const { data, error } = await admin
+      .from("ai_anonymous_usage")
+      .select("count")
+      .eq("key", key.slice(3))
+      .eq("day", usageDay())
+      .maybeSingle();
+    if (error) throw error;
+    return (data?.count ?? 0) < limits.free;
+  }
+  return aiRateLimiter.peekDaily(key, limits.free);
+}
+
 /** Reserve against the same profile fields used by the existing daily counter.
  * A conditional update prevents concurrent instances from spending the same slot. */
 async function reserveAccountQuota(
@@ -81,15 +138,14 @@ async function reserveAccountQuota(
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: profile, error } = await admin
       .from("profiles")
-      .select("plan, student_verified, subscription_expires_at, ai_queries_used, ai_queries_day")
+      .select(quotaProfileColumns)
       .eq("id", userId)
       .single();
     if (error) throw error;
 
     const now = new Date();
     const count = queriesUsedToday(profile, now);
-    const planLimit = limits[owner ? "pro" : resolveEffectivePlan(profile, now)];
-    if (count >= (previewFree ? Math.min(limits.free, planLimit) : planLimit)) {
+    if (count >= accountDailyLimit(profile, limits, owner, previewFree, now)) {
       return dailyQuotaExceeded(now.getTime());
     }
 
@@ -110,13 +166,13 @@ async function reserveAccountQuota(
 }
 
 async function reserveDailyQuota(
+  admin: ReturnType<typeof createAdminClient>,
   key: string,
   userId: string | undefined,
   supabase: Awaited<ReturnType<typeof createClient>>,
   owner: boolean,
   previewFree: boolean,
 ): Promise<Response | undefined> {
-  const admin = createAdminClient();
   const limits = dailyLimits();
   if (admin && userId) return reserveAccountQuota(admin, userId, owner, previewFree);
   if (admin) {
@@ -134,11 +190,7 @@ async function reserveDailyQuota(
       .eq("id", userId)
       .maybeSingle();
     if (error) throw error;
-    const planLimit = limits[owner ? "pro" : resolveEffectivePlan(data)];
-    return aiRateLimiter.consumeDaily(
-      key,
-      previewFree ? Math.min(limits.free, planLimit) : planLimit,
-    );
+    return aiRateLimiter.consumeDaily(key, accountDailyLimit(data, limits, owner, previewFree));
   }
   return aiRateLimiter.consumeDaily(key, limits.free);
 }
@@ -215,9 +267,24 @@ export async function POST(request: Request): Promise<Response> {
       !!user &&
       isOwnerAccount({ email: user.email, signedIn: true }, process.env.TRAZZO_OWNER_EMAILS);
     const key = quotaKey(request, userId);
+    const previewFree = parsed.previewFree === true;
+    let admin: ReturnType<typeof createAdminClient> = null;
     if (provider !== "local") {
-      const blocked = aiRateLimiter.checkMinute(key);
-      if (blocked) return blocked;
+      try {
+        admin = createAdminClient();
+        const blocked = await checkAiLimit(
+          admin,
+          { key, bucket: "chat", window: "minute", limit: AI_BURST_PER_MINUTE },
+          aiRateLimiter,
+        );
+        if (blocked) return blocked;
+        if (!(await hasDailyQuotaLeft(admin, key, userId, supabase, owner, previewFree))) {
+          return dailyQuotaExceeded();
+        }
+      } catch (error) {
+        console.error("AI quota check failed in /api/chat", error);
+        return aiQuotaUnavailable();
+      }
     }
     // With a model we hand it up to 6 related cards to synthesise; without one,
     // the local answer keeps to the few clearly relevant cards.
@@ -233,14 +300,13 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // Only answers written by a model count against the daily quota.
-    const blocked = await reserveDailyQuota(
-      key,
-      userId,
-      supabase,
-      owner,
-      parsed.previewFree === true,
-    );
-    if (blocked) return blocked;
+    try {
+      const blocked = await reserveDailyQuota(admin, key, userId, supabase, owner, previewFree);
+      if (blocked) return blocked;
+    } catch (error) {
+      console.error("AI quota reservation failed in /api/chat", error);
+      return aiQuotaUnavailable();
+    }
 
     const system = buildSystemPrompt(chunks, expandColloquialQuery(query).technicalTerms);
     const turns: ChatTurn[] = parsed.messages

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  consumePersistentLimit,
   createRateLimiter,
   dailyLimits,
   MAX_PROMPT_LENGTH,
@@ -8,6 +9,49 @@ import {
 } from "./rate-limit";
 
 const now = Date.parse("2026-11-17T16:00:00-05:00");
+
+describe("persistent AI limits", () => {
+  const options = { key: "user:a", bucket: "chat", window: "minute", limit: 6 } as const;
+
+  it("allows the request when the RPC returns zero", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 0, error: null });
+
+    expect(await consumePersistentLimit({ rpc }, options)).toBeUndefined();
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("consume_ai_limit", {
+      p_key: "user:a",
+      p_bucket: "chat",
+      p_window: "minute",
+      p_limit: 6,
+    });
+  });
+
+  it.each([
+    ["minute", 48, "RATE_LIMIT_EXCEEDED"],
+    ["day", 28_800, "DAILY_QUOTA_EXCEEDED"],
+  ] as const)("returns a 429 with the %s retry time", async (window, retryAfterSeconds, code) => {
+    const rpc = vi.fn().mockResolvedValue({ data: retryAfterSeconds, error: null });
+    const response = await consumePersistentLimit({ rpc }, { ...options, window });
+
+    expect(response?.status).toBe(429);
+    expect(response?.headers.get("Retry-After")).toBe(String(retryAfterSeconds));
+    expect(await response?.json()).toMatchObject({ code, retryAfterSeconds, remaining: 0 });
+  });
+
+  it("surfaces RPC errors", async () => {
+    const error = { message: "RPC failed" };
+    const rpc = vi.fn().mockResolvedValue({ data: null, error });
+
+    await expect(consumePersistentLimit({ rpc }, options)).rejects.toBe(error);
+  });
+
+  it("rejects a missing RPC result", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+
+    await expect(consumePersistentLimit({ rpc }, options)).rejects.toThrow(
+      "Invalid AI rate limit response",
+    );
+  });
+});
 
 describe("límites del asistente", () => {
   it("admite seis consultas en una ventana móvil y aísla cada identidad", () => {
@@ -48,6 +92,15 @@ describe("límites del asistente", () => {
       remaining: 0,
     });
     expect(limiter.consumeDaily("user:a", limit, now + 28_800_000)).toBeUndefined();
+  });
+
+  it("consulta el cupo disponible sin consumirlo", () => {
+    const limiter = createRateLimiter();
+    expect(limiter.peekDaily("user:a", 1, now)).toBe(true);
+    expect(limiter.peekDaily("user:a", 1, now)).toBe(true);
+    expect(limiter.consumeDaily("user:a", 1, now)).toBeUndefined();
+    expect(limiter.peekDaily("user:a", 1, now)).toBe(false);
+    expect(limiter.peekDaily("user:a", 1, now + 28_800_000)).toBe(true);
   });
 
   it("acepta límites configurados y descarta valores no válidos", () => {

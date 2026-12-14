@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { PLANS, usageDay, type Plan } from "@/lib/plans/plans";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
+export const AI_BURST_PER_MINUTE = 6;
+export const TRANSCRIBE_DAILY_LIMIT = 60;
 export const MAX_PROMPT_LENGTH = 2_000;
 export const MAX_GEMINI_OUTPUT_TOKENS = 1_536;
 const MINUTE = 60_000;
@@ -9,6 +12,8 @@ const DAY = 86_400_000;
 const MAX_KEYS = 10_000;
 
 type LimitCode = "RATE_LIMIT_EXCEEDED" | "DAILY_QUOTA_EXCEEDED";
+type AdminClient = Pick<NonNullable<ReturnType<typeof createAdminClient>>, "rpc">;
+type AiLimit = { key: string; bucket: string; window: "minute" | "day"; limit: number };
 
 const errors: Record<LimitCode, string> = {
   RATE_LIMIT_EXCEEDED:
@@ -22,6 +27,45 @@ export function limitResponse(code: LimitCode, retryAfterSeconds: number): Respo
     { error: errors[code], code, retryAfterSeconds, remaining: 0 },
     { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
   );
+}
+
+export function aiQuotaUnavailable(): Response {
+  return Response.json(
+    { error: "No se pudo verificar tu cupo de IA. Inténtalo en un momento." },
+    { status: 503 },
+  );
+}
+
+export async function consumePersistentLimit(
+  admin: AdminClient,
+  { key, bucket, window, limit }: AiLimit,
+): Promise<Response | undefined> {
+  const { data, error } = await admin.rpc("consume_ai_limit", {
+    p_key: key,
+    p_bucket: bucket,
+    p_window: window,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  if (typeof data !== "number" || !Number.isInteger(data) || data < 0) {
+    throw new Error("Invalid AI rate limit response");
+  }
+  if (data > 0) {
+    const code = window === "minute" ? "RATE_LIMIT_EXCEEDED" : "DAILY_QUOTA_EXCEEDED";
+    return limitResponse(code, data);
+  }
+}
+
+export async function checkAiLimit(
+  admin: AdminClient | null,
+  options: AiLimit,
+  memoryLimiter: ReturnType<typeof createRateLimiter>,
+): Promise<Response | undefined> {
+  if (admin) return consumePersistentLimit(admin, options);
+  const { key, window, limit } = options;
+  return window === "minute"
+    ? memoryLimiter.checkMinute(key, Date.now(), limit)
+    : memoryLimiter.consumeDaily(key, limit);
 }
 
 export function promptLengthError(prompt: string): Response | undefined {
@@ -87,11 +131,20 @@ export function createRateLimiter() {
     }
   }
 
+  function availableDailyUsage(key: string, limit: number, now: number) {
+    sweep(now);
+    const reset = nextDailyReset(now);
+    const day = days.get(key);
+    const count = day?.reset === reset ? day.count : 0;
+    if (count >= limit || (!day && days.size >= MAX_KEYS)) return;
+    return { count, reset };
+  }
+
   return {
-    checkMinute(key: string, now = Date.now()): Response | undefined {
+    checkMinute(key: string, now = Date.now(), limit = AI_BURST_PER_MINUTE): Response | undefined {
       sweep(now);
       const hits = (bursts.get(key) ?? []).filter((hit) => hit > now - MINUTE);
-      if (hits.length >= 6) {
+      if (hits.length >= limit) {
         return limitResponse("RATE_LIMIT_EXCEEDED", secondsUntil(hits[0] + MINUTE, now));
       }
       if (!bursts.has(key) && bursts.size >= MAX_KEYS) {
@@ -99,13 +152,13 @@ export function createRateLimiter() {
       }
       bursts.set(key, [...hits, now]);
     },
+    peekDaily(key: string, limit: number, now = Date.now()): boolean {
+      return availableDailyUsage(key, limit, now) !== undefined;
+    },
     consumeDaily(key: string, limit: number, now = Date.now()): Response | undefined {
-      sweep(now);
-      const reset = nextDailyReset(now);
-      const day = days.get(key);
-      const count = day?.reset === reset ? day.count : 0;
-      if (count >= limit || (!day && days.size >= MAX_KEYS)) return dailyQuotaExceeded(now);
-      days.set(key, { count: count + 1, reset });
+      const usage = availableDailyUsage(key, limit, now);
+      if (!usage) return dailyQuotaExceeded(now);
+      days.set(key, { count: usage.count + 1, reset: usage.reset });
     },
   };
 }

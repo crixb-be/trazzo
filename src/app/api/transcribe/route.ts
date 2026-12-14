@@ -2,13 +2,21 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { experimental_transcribe, generateText } from "ai";
 import { GEMINI_MODEL, providerKey } from "@/lib/ai/provider";
-import { createRateLimiter, quotaKey } from "@/lib/ai/rate-limit";
+import {
+  AI_BURST_PER_MINUTE,
+  aiQuotaUnavailable,
+  checkAiLimit,
+  createRateLimiter,
+  quotaKey,
+  TRANSCRIBE_DAILY_LIMIT,
+} from "@/lib/ai/rate-limit";
 import {
   AUDIO_TOO_LARGE,
   MAX_AUDIO_UPLOAD_BYTES,
   selectTranscriptionProvider,
   validateAudioUpload,
 } from "@/lib/speech/transcribe-request";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -58,8 +66,25 @@ export async function POST(request: Request): Promise<Response> {
     const supabase = await createClient();
     const user = supabase ? (await supabase.auth.getUser()).data.user : null;
     const key = quotaKey(request, user?.id);
-    const blocked = rateLimiter.checkMinute(key) ?? rateLimiter.consumeDaily(key, 60);
-    if (blocked) return blocked;
+    try {
+      const admin = createAdminClient();
+      const burstBlocked = await checkAiLimit(
+        admin,
+        { key, bucket: "transcribe", window: "minute", limit: AI_BURST_PER_MINUTE },
+        rateLimiter,
+      );
+      if (burstBlocked) return burstBlocked;
+
+      const dayBlocked = await checkAiLimit(
+        admin,
+        { key, bucket: "transcribe", window: "day", limit: TRANSCRIBE_DAILY_LIMIT },
+        rateLimiter,
+      );
+      if (dayBlocked) return dayBlocked;
+    } catch (error) {
+      console.error("AI quota check failed in /api/transcribe", error);
+      return aiQuotaUnavailable();
+    }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
     const apiKey = providerKey(provider);
