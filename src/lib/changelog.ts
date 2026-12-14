@@ -21,6 +21,49 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.2.1",
+    date: "2026-12-14",
+    title: "Pedido y Metrados siempre iguales",
+    summary:
+      "Metrados recibe exactamente lo que muestra tu pedido, los pagos se activan de forma segura y ningún borrado hace perder datos.",
+    highlights: [
+      "Metrados recibe las mismas cantidades que la Lista de pedido de Dosificación.",
+      "«Actualizar en Metrados» reemplaza el envío anterior en lugar de duplicarlo.",
+      "Tu pedido de obra queda guardado en tu cuenta y entra en la copia de seguridad.",
+      "Si otro dispositivo editó un proyecto, se restaura en lugar de borrarse.",
+    ],
+    changes: [
+      {
+        kind: "correccion",
+        text: "Dosificación envía a Metrados una partida por material con el total redondeado de la lista. Antes se redondeaba cada partida por separado y Metrados podía recibir más bolsas de cemento que las del pedido.",
+      },
+      {
+        kind: "mejora",
+        text: "Si cambias el pedido o borras una fila en Metrados, el botón «Actualizar en Metrados» reemplaza las partidas de ese envío sin duplicarlas y conserva los precios que hayas editado.",
+      },
+      {
+        kind: "mejora",
+        text: "Los precios del envío a Metrados salen del catálogo actualizado de materiales.",
+      },
+      {
+        kind: "correccion",
+        text: "El pedido de obra se guarda por cuenta: ya no lo ve otra persona que inicie sesión en el mismo dispositivo. Además, entra en la copia de seguridad y se borra con «Borrar copia local».",
+      },
+      {
+        kind: "correccion",
+        text: "El pago y la activación del plan se registran juntos, sin pagos que queden sin activar. El plan Estudiante pide verificar tu condición antes de pagar.",
+      },
+      {
+        kind: "correccion",
+        text: "Si borras un proyecto que otro dispositivo editó después, se restaura con sus documentos y la sincronización te avisa. Los PDF del proyecto solo se eliminan cuando la nube confirma el borrado.",
+      },
+      {
+        kind: "mejora",
+        text: "El límite de consultas del asistente y del dictado se aplica igual en todos los servidores, y se comprueba antes de procesar tu pregunta.",
+      },
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-11",
     title: "Instalaciones, dosificación y pedido de obra",

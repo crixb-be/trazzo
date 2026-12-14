@@ -23,7 +23,7 @@ describe("decideWhatsNew", () => {
   it("shows each missed release to a user with a stored version", () => {
     expect(
       decideWhatsNew({ lastSeen: "0.1.0", current: APP_VERSION, returningUser: false }),
-    ).toEqual({ action: "show", releases: CHANGELOG.slice(0, 2) });
+    ).toEqual({ action: "show", releases: CHANGELOG.slice(0, 3) });
   });
 
   it.each([null, "invalid"])(
@@ -56,12 +56,12 @@ describe("decideWhatsNew", () => {
 
   it("silently records a newer version with no new notes", () => {
     expect(
-      decideWhatsNew({ lastSeen: APP_VERSION, current: "1.2.1", returningUser: true }),
+      decideWhatsNew({ lastSeen: APP_VERSION, current: "1.2.2", returningUser: true }),
     ).toEqual({ action: "store-silently" });
   });
 
   it("silently records an unknown current release for a returning user", () => {
-    expect(decideWhatsNew({ lastSeen: null, current: "1.2.1", returningUser: true })).toEqual({
+    expect(decideWhatsNew({ lastSeen: null, current: "1.2.2", returningUser: true })).toEqual({
       action: "store-silently",
     });
   });

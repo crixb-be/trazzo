@@ -34,20 +34,21 @@ describe("release notes", () => {
   });
 
   it("finds a version with or without its prefix", () => {
-    expect(getRelease("v1.2.0")).toBe(CHANGELOG[0]);
-    expect(getRelease("1.1.0")).toBe(CHANGELOG[1]);
+    expect(getRelease("v1.2.1")).toBe(CHANGELOG[0]);
+    expect(getRelease("v1.2.0")).toBe(CHANGELOG[1]);
+    expect(getRelease("1.1.0")).toBe(CHANGELOG[2]);
     expect(getRelease("9.9.9")).toBeUndefined();
     expect(getRelease("invalid")).toBeUndefined();
   });
 
   it("returns missed releases within the current build's range", () => {
-    expect(releasesSince("0.1.0")).toEqual(CHANGELOG.slice(0, 2));
-    expect(releasesSince("0.1.0", "v1.1.0")).toEqual([CHANGELOG[1]]);
-    expect(releasesSince("1.0.0", "1.1.0")).toEqual([CHANGELOG[1]]);
+    expect(releasesSince("0.1.0")).toEqual(CHANGELOG.slice(0, 3));
+    expect(releasesSince("0.1.0", "v1.1.0")).toEqual([CHANGELOG[2]]);
+    expect(releasesSince("1.0.0", "1.1.0")).toEqual([CHANGELOG[2]]);
     expect(releasesSince("1.2.0", "1.1.0")).toEqual([]);
     expect(releasesSince("1.1.0", "1.1.0")).toEqual([]);
     expect(releasesSince(null)).toEqual(CHANGELOG);
-    expect(releasesSince(null, "1.1.0")).toEqual(CHANGELOG.slice(1));
+    expect(releasesSince(null, "1.1.0")).toEqual(CHANGELOG.slice(2));
   });
 
   it("formats the version and calendar date in Spanish", () => {
